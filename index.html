@@ -1067,7 +1067,9 @@ const FBCFG={apiKey:"AIzaSyAvBHEGNFZ0CVpUhehWhHCKq4gRW0RE6Gw",authDomain:"affina
 let auth=null,started=false,timer=null;
 function goLocal(){if(mode!=='loading')return;mode='local';loadLocal();route()}
 function armTimer(){clearTimeout(timer);timer=setTimeout(()=>{if(mode==='loading'){$('#main').innerHTML=`<div class="top"><div><h1>Chưa kết nối được dữ liệu chung</h1><p>Trang vẫn đang thử kết nối. Bạn có thể xem và thử trên máy này trong lúc chờ (thay đổi sẽ không được chia sẻ).</p></div></div><button class="btn pri" id="golocal">Dùng chế độ cục bộ</button> <button class="btn" id="retry">Tải lại</button>`;$('#golocal').onclick=goLocal;$('#retry').onclick=()=>location.reload()}},15000)}
-function showLogin(msg,signedIn){clearTimeout(timer);$('#main').innerHTML=`<div class="top"><div><h1>Quản lý truyền thông</h1><p>${msg||'Đăng nhập bằng tài khoản Google công ty (@affina.com.vn) để xem và chỉnh sửa dữ liệu chung của nhóm.'}</p></div></div><button class="btn pri" id="glogin">${signedIn?'Đăng nhập bằng tài khoản khác':'Đăng nhập với Google'}</button>`;
+function showLogin(msg,signedIn){clearTimeout(timer);$('#main').innerHTML=`<div class="top"><div><h1>Quản lý truyền thông</h1><p>${msg||'Đăng nhập để xem và chỉnh sửa dữ liệu chung của nhóm.'}</p></div></div><div class="card" style="max-width:440px;padding:18px;display:grid;gap:10px"><label for="lemail"><b>Email công ty (@affina.com.vn)</b></label><input class="f" id="lemail" type="email" autocomplete="email" placeholder="ten@affina.com.vn"><button class="btn pri" id="lsend">Gửi link đăng nhập vào email</button><div id="lnote" style="font-size:14px;color:var(--mute)">Link sẽ được gửi tới hộp thư Outlook của bạn. Bấm vào link là vào được, không cần mật khẩu.</div><div style="border-top:1px solid var(--line);margin-top:4px"></div><button class="btn" id="glogin">${signedIn?'Đăng nhập bằng tài khoản Google khác':'Hoặc đăng nhập với Google'}</button></div>`;
+  $('#lsend').onclick=async()=>{const em=$('#lemail').value.trim().toLowerCase();const n=$('#lnote');if(!/^[^@\s]+@affina\.com\.vn$/.test(em)){n.textContent='Vui lòng nhập email @affina.com.vn.';return}
+    try{await auth.sendSignInLinkToEmail(em,{url:location.origin+location.pathname,handleCodeInApp:true});try{localStorage.setItem('tt-login-email',em)}catch(e){}n.textContent='Đã gửi link tới '+em+'. Mở hộp thư Outlook (kiểm tra cả mục Thư rác) và bấm vào link.'}catch(e){n.textContent='Không gửi được ('+(e.code||'lỗi')+'). Thử lại sau giây lát.'}};
   $('#glogin').onclick=async()=>{try{const pr=new firebase.auth.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});await auth.signInWithPopup(pr)}catch(e){showLogin('Không đăng nhập được ('+(e.code||'lỗi')+'). Thử lại nhé.')}}}
 function localSnapshot(){let d=null;try{d=JSON.parse(localStorage.getItem(LKEY))}catch(e){}return d||SEED}
 async function seedIfEmpty(){
@@ -1091,6 +1093,8 @@ armTimer();
 (()=>{
   if(typeof firebase==='undefined'){clearTimeout(timer);goLocal();return}
   firebase.initializeApp(FBCFG);auth=firebase.auth();
+  if(auth.isSignInWithEmailLink(location.href)){let em='';try{em=localStorage.getItem('tt-login-email')||''}catch(e){}if(!em)em=prompt('Nhập email công ty để hoàn tất đăng nhập:')||'';
+    auth.signInWithEmailLink(em.trim().toLowerCase(),location.href).then(()=>{try{localStorage.removeItem('tt-login-email')}catch(e){}history.replaceState(null,'',location.pathname)}).catch(e=>{history.replaceState(null,'',location.pathname);showLogin('Link đăng nhập không hợp lệ hoặc đã hết hạn. Hãy gửi lại link mới.')})}
   auth.onAuthStateChanged(u=>{if(u)startDb(u);else if(mode==='loading')showLogin();else location.reload()});
 })();
 }

@@ -702,7 +702,7 @@ function steps(p){const s=stage(p);const B=(k,l,pri=1,x='')=>({k,l,pri,x});
     return[B('pub','Đã đăng '+chShort(d.channel),1,d.id),...(d.date?[]:[B('open-dist','Đặt ngày',0,d.id)])]}
   return[]}
 function dSteps(d){const B=(k,l,pri=1)=>({k,l,pri,x:d.id});const st=d.status||'Chờ brief';
-  if(st==='Hoàn tất')return[];if(st==='Chờ brief')return[B('d-start','Bắt đầu thiết kế')];
+  if(st==='Hoàn tất')return[];if(st==='Chờ brief')return[B('d-start','Bắt đầu thiết kế'),...(d.aiReq?[]:[B('d-ai','Yêu cầu AI thiết kế',0)])];
   if(st==='Đang thiết kế'||st==='Cần sửa')return[B('d-submit','Nộp thiết kế')];return[B('d-approve','Duyệt thiết kế'),B('d-fix','Yêu cầu sửa',0)]}
 const btnsOf=(L,pid)=>L.map(b=>`<button class="btn sm ${b.pri?'go':'ghost'}" data-act="step" data-s="${b.k}" data-id="${h(pid)}" data-x="${h(b.x)}">${h(b.l)}${b.pri?' →':''}</button>`).join('');
 const stepBtns=p=>btnsOf(steps(p),p.id);
@@ -717,6 +717,7 @@ async function doStep(k,pid,x){const p={...by('posts',pid)};
   if(k==='w-approve'){p.wStatus='Đã duyệt';celebrate='Bài viết đã được duyệt!';return put('posts',p)}
   if(k==='w-fix'){p.wStatus='Cần sửa';p.wRounds=num(p.wRounds)+1;return put('posts',p)}
   if(k==='d-add'){openEd('designs',null,{post:pid,status:'Chờ brief',channel:p.channel,designer:UI.me||''});return}
+  if(k==='d-ai'){const d={...by('designs',x)};d.aiReq=new Date().toISOString();d.aiReqBy=UI.me||'';delete d.aiDoneAt;d.status='Đang thiết kế';if(!d.designer&&UI.me)d.designer=UI.me;celebrate='Đã gửi yêu cầu. Claude sẽ làm ảnh ở lần chạy tới (9h hoặc 16h) rồi nộp để duyệt.';return put('designs',d)}
   if(k==='d-skip'){p.needDesign='Không';return put('posts',p)}
   if(k.startsWith('d-')){const d={...by('designs',x)};d.status={'d-start':'Đang thiết kế','d-submit':'Chờ duyệt','d-approve':'Hoàn tất','d-fix':'Cần sửa'}[k];
     if(k==='d-fix')d.rounds=num(d.rounds)+1;if(k==='d-start'&&!d.designer&&UI.me)d.designer=UI.me;if(k==='d-approve')celebrate='Thiết kế hoàn tất!';return put('designs',d)}
@@ -855,7 +856,7 @@ function vDesign(){const L=S.designs.filter(d=>(!UI.own||[d.designer,d.reviewer]
   return head('Thiết kế ấn phẩm','Hạng mục thiết kế của từng bài, việc trễ hạn lên đầu.',search()+`<button class="btn pri" data-act="add" data-c="designs">+ Hạng mục</button>`)+
   `<div class="stats">${D_ST.map(s=>`<div><b>${S.designs.filter(d=>d.status===s).length}</b><span>${h(s)}</span></div>`).join('')}</div>`+
   (dl?moodBox('bubbles',`${dl} ấn phẩm quá hạn rồi…`,'Designer ơi, cố lên! Hoặc dời hạn cho thực tế hơn.'):'')+filt(['proj','own'])+
-  panel('',L.length+' hạng mục',L.map(d=>`<div class="it" data-open="designs" data-id="${h(d.id)}"><div class="im"><div class="ih"><span class="code">${h(d.id)}</span>${h(d.item||'')}</div><div class="is">${h(postTitle(d.post))}</div><div class="imeta">${chip(dWarn(d))}${meta(h(d.type||''),h(d.size||''),dDue(d)?'Hạn '+h(fd(dDue(d))):'',d.link?link(d.link):'')}</div></div><div class="ir">${sel2('designs',d,'designer',members(),'Thiết kế')}${dStepBtns(d)||chip(['Hoàn tất','c-ok'])}</div></div>`).join(''))}
+  panel('',L.length+' hạng mục',L.map(d=>`<div class="it" data-open="designs" data-id="${h(d.id)}"><div class="im"><div class="ih"><span class="code">${h(d.id)}</span>${h(d.item||'')}</div><div class="is">${h(postTitle(d.post))}</div><div class="imeta">${chip(dWarn(d))}${d.aiReq&&!d.aiDoneAt&&d.status==='Đang thiết kế'?chip(['AI đang làm','c-ok']):''}${meta(h(d.type||''),h(d.size||''),dDue(d)?'Hạn '+h(fd(dDue(d))):'',d.link?link(d.link):'')}</div></div><div class="ir">${sel2('designs',d,'designer',members(),'Thiết kế')}${dStepBtns(d)||chip(['Hoàn tất','c-ok'])}</div></div>`).join(''))}
 
 function vCal(){const[y,m]=UI.month.split('-').map(Number);const first=new Date(y,m-1,1);const start=new Date(first);start.setDate(1-((first.getDay()+6)%7));
   const days=[];for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);days.push(ds(d))}

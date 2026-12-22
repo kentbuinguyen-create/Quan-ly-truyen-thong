@@ -17,6 +17,10 @@ a{color:var(--rose)}.scroll{overflow-x:auto}
 :focus-visible{outline:2px solid var(--rose);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+.fixnote{border-left:3px solid var(--rose);background:var(--soft);border-radius:8px;padding:6px 9px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.thumb{display:block;max-width:100%;max-height:200px;object-fit:contain;border-radius:8px;margin:4px 0}
+.gal{margin-bottom:14px}.galgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}.galit{cursor:pointer;font-size:14px;overflow-wrap:anywhere}.noimg{height:120px;display:grid;place-items:center;border:1px dashed var(--line);border-radius:8px;font-size:12px;color:var(--mute)}
+.fixdlg{border:1px solid var(--line);border-radius:16px;padding:18px;width:min(440px,92vw);background:var(--card);color:var(--ink)}.fixdlg::backdrop{background:rgba(0,0,0,.45)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
@@ -576,8 +580,9 @@ function edTop(){const{coll,isNew}=edit;const it=isNew?edit.it:(by(coll,edit.it.
   if(coll==='ideas'){const v=ice(it);der=`<span class="chip">ICE ${v??'—'}</span>`+chip(iceLabel(v))}
   return der?`<div class="derived">${der}</div>`:''}
 function edSub(){const{coll,isNew}=edit;if(isNew)return '';const it=by(coll,edit.it.id)||edit.it;
+  if(coll==='designs')return `<div class="sub"><h3>Thiết kế đã làm</h3>${fixNoteHtml(it,'Góp ý gần nhất:')}${thumb(it)||'<div class="empty">Chưa có ảnh xem trước.</div>'}${it.link?`<p>${link(it.link)}</p>`:''}<label class="note">Tải ảnh xem trước<input type="file" id="dzImg" accept="image/*" data-id="${h(it.id)}"></label></div>`;
   if(coll==='posts'){const dz=designsOf(it.id),dl=distsOf(it.id).sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));
-    return (stage(it)>=2&&stage(it)<6?kbPanel():'')+(stage(it)>=2&&stage(it)<6||it.draft?aiBox(it):'')+`<div class="sub"><h3>Lịch đăng (${dl.length}) <button class="btn sm" data-act="step" data-s="sched" data-id="${h(it.id)}">+ Kênh đăng</button></h3><div class="list">${dl.map(d=>`<div class="row" data-open="dists" data-id="${h(d.id)}"><span class="chip" style="background:${chColor(d.channel)};color:#fff">${h(chShort(d.channel))}</span><span class="t">${d.date?fd(d.date)+(d.time?' · '+h(d.time):''):'Chưa đặt ngày'}</span>${isPub(d)||d.planStatus==='Hủy'?chip(distSt(d)):`<button class="btn sm go" data-act="pubDist" data-id="${h(d.id)}">Đã đăng</button>`}</div>`).join('')||'<div class="empty">Chưa lên lịch kênh nào.</div>'}</div></div>
+    return `<p>${noteBtn(it)} ${backBtn(it)}</p>`+ideaNotes(it,20)+postFix(it)+dz.map(thumb).join('')+(stage(it)>=2&&stage(it)<6?kbPanel():'')+(stage(it)>=2&&stage(it)<6||it.draft?aiBox(it):'')+`<div class="sub"><h3>Lịch đăng (${dl.length}) <button class="btn sm" data-act="step" data-s="sched" data-id="${h(it.id)}">+ Kênh đăng</button></h3><div class="list">${dl.map(d=>`<div class="row" data-open="dists" data-id="${h(d.id)}"><span class="chip" style="background:${chColor(d.channel)};color:#fff">${h(chShort(d.channel))}</span><span class="t">${d.date?fd(d.date)+(d.time?' · '+h(d.time):''):'Chưa đặt ngày'}</span>${isPub(d)||d.planStatus==='Hủy'?chip(distSt(d)):`<button class="btn sm go" data-act="pubDist" data-id="${h(d.id)}">Đã đăng</button>`}</div>`).join('')||'<div class="empty">Chưa lên lịch kênh nào.</div>'}</div></div>
     <div class="sub"><h3>Thiết kế (${dz.length}) <button class="btn sm" data-act="step" data-s="d-add" data-id="${h(it.id)}">+ Hạng mục</button></h3><div class="list">${dz.map(d=>`<div class="row" data-open="designs" data-id="${h(d.id)}"><span class="t">${h(d.item||d.id)}</span>${chip(dWarn(d))}${inl('designs',d,'status',D_ST)}</div>`).join('')||`<div class="empty">${it.needDesign==='Có'?'Chưa có hạng mục thiết kế.':'Bài này không cần thiết kế.'}</div>`}</div></div>`}
   if(coll==='projects'){const ps=S.posts.filter(p=>p.project===it.id),ts=S.tasks.filter(t=>t.project===it.id);
     return `<div class="sub"><h3>Bài thuộc dự án (${ps.length})</h3><div class="list">${ps.map(p=>`<div class="row" data-open="posts" data-id="${h(p.id)}"><span class="t">${h(p.title)}</span><span class="chip" style="background:${STAGES[stage(p)-1][1]}">${h(STAGES[stage(p)-1][0])}</span></div>`).join('')||'<div class="empty">Chưa gắn bài nào. Mở một bài và chọn dự án này.</div>'}</div></div>
@@ -694,7 +699,7 @@ function steps(p){const s=stage(p);const B=(k,l,pri=1,x='')=>({k,l,pri,x});
     if(GEN[p.id])return[];
     if(w==='Chưa viết')return aiOK&&!p.draft?[B('ai','Viết nháp AI'),B('w-start','Tự viết',0)]:[B('w-start','Bắt đầu viết')];
     if(w==='Đang viết'||w==='Cần sửa')return[B('w-submit','Nộp duyệt')];
-    if(w==='Chờ duyệt')return[B('w-approve','Duyệt bài'),B('w-fix','Yêu cầu sửa',0)]}
+    if(w==='Chờ duyệt')return[B('w-design','Thiết kế'),B('w-approve','Chỉ duyệt bài',0),B('w-fix','Yêu cầu sửa',0)]}
   if(s===3){const all=designsOf(p.id);if(!all.length)return[B('d-add','Cần thiết kế'),B('d-skip','Không cần TK',0)];
     const d=all.find(x=>x.status!=='Hoàn tất');return dSteps(d)}
   if(s===4){const dl=distsOf(p.id).filter(d=>d.planStatus!=='Hủy'&&!isPub(d)).sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));
@@ -707,7 +712,8 @@ function dSteps(d){const B=(k,l,pri=1)=>({k,l,pri,x:d.id});const st=d.status||'C
 const btnsOf=(L,pid)=>L.map(b=>`<button class="btn sm ${b.pri?'go':'ghost'}" data-act="step" data-s="${b.k}" data-id="${h(pid)}" data-x="${h(b.x)}">${h(b.l)}${b.pri?' →':''}</button>`).join('');
 const stepBtns=p=>btnsOf(steps(p),p.id);
 const dStepBtns=d=>btnsOf(dSteps(d),d.post);
-async function doStep(k,pid,x){const p={...by('posts',pid)};
+const doStep=(k,pid,x)=>STEP_NAMES[k]?track(pid,STEP_NAMES[k],()=>runStep(k,pid,x)):runStep(k,pid,x);
+async function runStep(k,pid,x){const p={...by('posts',pid)};
   if(k==='approve'){p.ideaStatus='Đã duyệt';if(!p.wStatus)p.wStatus='Chưa viết';const ns=stage(p);
     const auto=ns===2&&aiOK&&S.settings.aiAuto!==false&&!p.draft;
     celebrate=ns===2?(auto?'Duyệt ý tưởng! AI đang viết nháp cho bài này.':'Duyệt ý tưởng! Chuyển sang khâu viết.'):`Duyệt ý tưởng! Bài viết đã được duyệt từ trước nên chuyển thẳng sang ${STAGES[ns-1][0].slice(3)}.`;await put('posts',p);if(auto)aiWrite(pid);return}
@@ -715,12 +721,16 @@ async function doStep(k,pid,x){const p={...by('posts',pid)};
   if(k==='w-start'){p.wStatus='Đang viết';if(!p.writer&&UI.me)p.writer=UI.me;return put('posts',p)}
   if(k==='w-submit'){p.wStatus='Chờ duyệt';return put('posts',p)}
   if(k==='w-approve'){p.wStatus='Đã duyệt';celebrate='Bài viết đã được duyệt!';return put('posts',p)}
-  if(k==='w-fix'){p.wStatus='Cần sửa';p.wRounds=num(p.wRounds)+1;return put('posts',p)}
+  if(k==='w-design'){p.wStatus='Đã duyệt';p.needDesign='Có';const req={status:'Đang thiết kế',aiReq:new Date().toISOString(),aiReqBy:UI.me||''},dz=designsOf(pid);
+    const L=dz.length?dz.filter(d=>!d.status||d.status==='Chờ brief').map(d=>({...d,...req})):[{post:pid,item:'Ảnh bài '+pid,type:'Ảnh đơn',channel:p.channel,...req}];
+    await putMany([['posts',p],...L.map(d=>['designs',d])],'Đã duyệt bài và chuyển sang Thiết kế. Claude sẽ làm ảnh vào buổi tối.','type');return}
+  if(k==='w-fix'){const note=await askFix('Yêu cầu sửa bài viết');if(!note)return;Object.assign(p,{wStatus:'Cần sửa',wRounds:num(p.wRounds)+1,fixNote:note,fixBy:reviewerName(),fixAt:new Date().toISOString()});return put('posts',p)}
   if(k==='d-add'){openEd('designs',null,{post:pid,status:'Chờ brief',channel:p.channel,designer:UI.me||''});return}
-  if(k==='d-ai'){const d={...by('designs',x)};d.aiReq=new Date().toISOString();d.aiReqBy=UI.me||'';delete d.aiDoneAt;d.status='Đang thiết kế';if(!d.designer&&UI.me)d.designer=UI.me;celebrate='Đã gửi yêu cầu. Claude sẽ làm ảnh ở lần chạy tới (9h hoặc 16h) rồi nộp để duyệt.';return put('designs',d)}
+  if(k==='d-ai'){const d={...by('designs',x)};d.aiReq=new Date().toISOString();d.aiReqBy=UI.me||'';delete d.aiDoneAt;d.status='Đang thiết kế';if(!d.designer&&UI.me)d.designer=UI.me;celebrate='Đã gửi yêu cầu. Claude sẽ làm ảnh ở lần chạy tới vào buổi tối (20:07 hoặc 22:07) rồi nộp để duyệt.';return put('designs',d)}
   if(k==='d-skip'){p.needDesign='Không';return put('posts',p)}
+  if(k==='d-fix'){const note=await askFix('Yêu cầu sửa thiết kế');if(!note)return;const d={...by('designs',x)};Object.assign(d,{status:'Cần sửa',rounds:num(d.rounds)+1,fixNote:note,fixBy:reviewerName(),fixAt:new Date().toISOString()});return put('designs',d)}
   if(k.startsWith('d-')){const d={...by('designs',x)};d.status={'d-start':'Đang thiết kế','d-submit':'Chờ duyệt','d-approve':'Hoàn tất','d-fix':'Cần sửa'}[k];
-    if(k==='d-fix')d.rounds=num(d.rounds)+1;if(k==='d-start'&&!d.designer&&UI.me)d.designer=UI.me;if(k==='d-approve')celebrate='Thiết kế hoàn tất!';return put('designs',d)}
+    if(k==='d-start'&&!d.designer&&UI.me)d.designer=UI.me;if(k==='d-approve')celebrate='Thiết kế hoàn tất!';return put('designs',d)}
   if(k==='sched'){openEd('dists',null,{post:pid,quick:'sched',date:p.date||'',time:'',poster:UI.me||p.owner||'',channels:p.channel&&!distsOf(pid).some(d=>d.channel===p.channel)?[p.channel]:[]});return}
   if(k==='pub')return pubDist(x);
   if(k==='open-dist'){openEd('dists',x);return}}
@@ -818,17 +828,71 @@ function vMine(){const me=UI.me;
    `<section class="hero"><div class="hm" style="cursor:default">${pic(md[0])}<span><b>${md[1]}</b><p>${md[2]}</p></span></div><div class="who in"><span>Đang xem:</span>${members().map(m=>`<button class="btn sm ${m===me?'on':''}" data-act="setMe" data-v="${h(m)}">${h(m)}</button>`).join('')}</div></section>`+
    (body||'')}
 function postsFiltered(){return S.posts.filter(p=>(!UI.proj||p.project===UI.proj)&&(!UI.ch||p.channel===UI.ch||distsOf(p.id).some(d=>d.channel===UI.ch))&&(!UI.own||[p.owner,p.writer,p.reviewer].includes(UI.own))&&match(p.id,p.title,p.brief,p.pillar))}
+/* ---------- góp ý duyệt & thiết kế đã làm ---------- */
+function askFix(title){return new Promise(res=>{const d=document.createElement('dialog');d.className='fixdlg';
+  d.innerHTML=`<form method="dialog"><h3>${h(title)}</h3><textarea class="f" rows="5" aria-label="Góp ý" placeholder="Cần sửa gì? Ghi cụ thể để người viết, người thiết kế hoặc AI làm theo."></textarea><p class="note" role="alert"></p><div class="airow"><button type="button" class="btn go" data-ok>Gửi góp ý</button><button type="button" class="btn ghost" data-no>Hủy</button></div></form>`;
+  document.body.appendChild(d);const ta=d.querySelector('textarea');const end=v=>{d.close();d.remove();res(v)};
+  d.querySelector('[data-ok]').onclick=()=>{const v=ta.value.trim();if(!v){d.querySelector('[role=alert]').textContent='Cần nhập góp ý trước khi gửi.';ta.focus();return}end(v)};
+  d.querySelector('[data-no]').onclick=()=>end(null);d.addEventListener('cancel',e=>{e.preventDefault();end(null)});
+  d.addEventListener('click',e=>e.stopPropagation());d.addEventListener('keydown',e=>e.stopPropagation());d.showModal();ta.focus()})}
+const reviewerName=()=>UI.me||(auth&&auth.currentUser&&(auth.currentUser.displayName||auth.currentUser.email))||'Người duyệt';
+const fixNoteHtml=(x,label)=>x.fixNote?`<div class="fixnote"><b>${h(label)}</b> ${h(x.fixBy||'')}${x.fixAt?' · '+h(fd(x.fixAt.slice(0,10))):''}<div>${h(x.fixNote)}</div></div>`:'';
+function postFix(p){const s=stage(p);
+  if(s===2&&(p.wStatus==='Cần sửa'||(p.wStatus==='Chờ duyệt'&&p.fixAt)))return fixNoteHtml(p,'Góp ý bài viết:');
+  if(s===3)return designsOf(p.id).filter(d=>d.status==='Cần sửa'||(d.status==='Chờ duyệt'&&d.fixAt)).map(d=>fixNoteHtml(d,'Góp ý thiết kế:')).join('');
+  return ''}
+function colOf(p){const s=stage(p);
+  if(s===2)return p.wStatus==='Cần sửa'?'fix':p.wStatus==='Chờ duyệt'?(p.fixAt?'done':'review'):2;
+  if(s===3){const dz=designsOf(p.id);if(dz.some(d=>d.status==='Cần sửa'))return 'fix';if(dz.some(d=>d.status==='Chờ duyệt'&&d.fixAt))return 'done'}
+  return s}
+const COLX={review:['Duyệt bài','var(--lilac)'],fix:['Chờ sửa','var(--rose)'],done:['Đã sửa','var(--mint)']};
+const thumb=d=>/^data:image\//.test(d.img||'')?`<img class="thumb" src="${h(d.img)}" alt="${h(d.item||d.id)}">`:'';
+function designGallery(L){const G=L.filter(d=>d.img||d.link);
+  return `<div class="card gal"><h3>Thiết kế đã làm (${G.length})</h3><div class="galgrid">${G.map(d=>`<div class="galit" data-open="designs" data-id="${h(d.id)}">${thumb(d)||'<div class="noimg">Chưa có ảnh xem trước</div>'}<div><b>${h(d.item||d.id)}</b></div><div class="note">${h(postTitle(d.post))} · ${h(d.status||'Chờ brief')}</div>${d.link?link(d.link):''}</div>`).join('')||'<div class="empty">Chưa có thiết kế nào có ảnh hoặc link.</div>'}</div></div>`}
+function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{URL.revokeObjectURL(u);let max=900,q=.8,out='';for(let i=0;i<6;i++){const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<250000)break;max*=.8;q-=.05}res(out)};
+  im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
+document.addEventListener('change',async e=>{const el=e.target;if(el.id!=='dzImg'||!el.files[0])return;
+  let img;try{img=await shrink(el.files[0])}catch(x){toast('Không đọc được ảnh này');return}
+  const d={...by('designs',el.dataset.id),img};if(await put('designs',d)&&edit&&edit.coll==='designs'&&edit.it.id===d.id){edit.it.img=img;drawEd()}});
+
+/* ---------- quay lại bước trước ---------- */
+const HF={posts:['ideaStatus','wStatus','needDesign','wRounds','fixNote','fixBy','fixAt'],designs:['status','aiReq','aiReqBy','aiDoneAt','rounds','fixNote','fixBy','fixAt','designer'],dists:['pubStatus','pubAt','date']};
+const STEP_NAMES={approve:'Duyệt ý tưởng','w-start':'Bắt đầu viết','w-submit':'Nộp duyệt','w-approve':'Duyệt bài','w-design':'Thiết kế','w-fix':'Yêu cầu sửa bài','d-start':'Bắt đầu thiết kế','d-submit':'Nộp thiết kế','d-approve':'Duyệt thiết kế','d-fix':'Yêu cầu sửa thiết kế','d-ai':'Yêu cầu AI thiết kế','d-skip':'Không cần thiết kế',pub:'Đã đăng'};
+const snap=pid=>[['posts',S.posts.filter(x=>x.id===pid)],['designs',designsOf(pid)],['dists',distsOf(pid)]].flatMap(([c,L])=>L.map(x=>({c,id:x.id,v:Object.fromEntries(HF[c].map(f=>[f,x[f]??null]))})));
+async function track(pid,label,fn){const a=snap(pid);const out=await fn();const b=snap(pid);
+  const items=b.flatMap(n=>{const o=a.find(x=>x.c===n.c&&x.id===n.id);if(!o)return [{c:n.c,id:n.id,before:null}];
+    const before=Object.fromEntries(Object.entries(o.v).filter(([f,v])=>v!==n.v[f]));return Object.keys(before).length?[{c:n.c,id:n.id,before}]:[]});
+  const p=by('posts',pid);if(p&&items.length)await put('posts',{...p,hist:[...(p.hist||[]),{l:label,at:new Date().toISOString(),items}].slice(-10)},{silent:true,noUndo:true});
+  return out}
+async function goBack(pid){const p=by('posts',pid),hist=[...(p?.hist||[])],last=hist.pop();if(!last)return;const L=[],drop=[];let post={...p,hist};
+  for(const x of last.items){if(x.c==='posts'){Object.assign(post,x.before);continue}
+    const cur=by(x.c,x.id);if(!cur)continue;
+    if(x.before)L.push([x.c,{...cur,...x.before}]);
+    else if(cur.img||cur.link)L.push([x.c,{...cur,status:'Chờ brief',aiReq:null,aiReqBy:null}]);
+    else drop.push([x.c,x.id])}
+  await putMany([['posts',post],...L],'Đã quay lại trước bước “'+last.l+'”');
+  for(const[c,id]of drop)await del(c,id)}
+const backBtn=p=>{const l=p?.hist?.at(-1);return l?`<button class="btn sm ghost" data-act="stepBack" data-id="${h(p.id)}" title="${h('Hủy bước: '+l.l)}">↩ Quay lại “${h(l.l)}”</button>`:''};
+
+/* góp ý ở khâu ý tưởng: không đổi trạng thái */
+const ideaNotes=(p,n)=>(p.ideaNotes||[]).slice(-n).map(x=>`<div class="fixnote"><b>Góp ý ý tưởng:</b> ${h(x.by)} · ${h(fd(x.at.slice(0,10)))}<div>${h(x.text)}</div></div>`).join('');
+const noteBtn=p=>`<button class="btn sm ghost" data-act="ideaNote" data-id="${h(p.id)}">Góp ý${p.ideaNotes?.length?' ('+p.ideaNotes.length+')':''}</button>`;
+async function addIdeaNote(id){const text=await askFix('Góp ý cho ý tưởng');if(!text)return;const p=by('posts',id);
+  await put('posts',{...p,ideaNotes:[...(p.ideaNotes||[]),{text,by:reviewerName(),at:new Date().toISOString()}]})}
+
 function postCard(p){const s=stage(p),w=postWarn(p),dz=designsOf(p.id),dl=distsOf(p.id);
   const step=s===2?`Viết: ${h(p.wStatus||'Chưa viết')}`:s===3?`Thiết kế ${dz.filter(d=>d.status==='Hoàn tất').length}/${dz.length}`:s===4?`Đã đăng ${dl.filter(isPub).length}/${dl.length} kênh`:'';
   return `<article class="tk" data-open="posts" data-id="${h(p.id)}"><div class="tt">${h(p.title)}</div>
   <div class="c">${meta(h(p.id),p.date?'Đăng '+h(fd(p.date)):'',p.owner?h(p.owner):'')}</div>
   ${dl.length?`<div class="ch">${dl.map(d=>`<span class="dot${isPub(d)?' ok':''}" style="--c:${chColor(d.channel)}">${h(chShort(d.channel))}</span>`).join('')}</div>`:''}
   <div class="ft">${chip(w)}${GEN[p.id]?'<span class="chip c-mid ai-on">AI đang viết…</span>':p.aiDraftAt?'<span class="chip c-blue">Có nháp AI</span>':''}${step&&!GEN[p.id]?`<span class="step">${step}</span>`:''}</div>
-  ${steps(p).length?`<div class="acts2">${stepBtns(p)}</div>`:''}</article>`}
+  ${s===1?ideaNotes(p,2):''}${postFix(p)}${dz.map(thumb).join('')}
+  ${steps(p).length||p.hist?.length?`<div class="acts2">${stepBtns(p)}${s===1?noteBtn(p):''}${backBtn(p)}</div>`:''}</article>`}
 function vPosts(){const ps=postsFiltered();
   const tools=`${search()}<div class="seg" role="group" aria-label="Kiểu xem"><button class="${UI.postMode==='board'?'on':''}" data-ui-set="postMode" data-v="board">Bảng</button><button class="${UI.postMode==='table'?'on':''}" data-ui-set="postMode" data-v="table">Danh sách</button></div><button class="btn pri" data-act="quick">+ Bài mới</button>`;
   let body;
-  if(UI.postMode==='board'){body=`<div class="board">${[1,2,3,4,5,6].map(s=>{const L=ps.filter(p=>stage(p)===s).sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));if(s===6&&!L.length)return '';return `<section class="col"><h3><i style="background:${STAGES[s-1][1]}"></i>${h(STAGES[s-1][0])}<b>${L.length}</b></h3>${s===1&&L.length>1?`<button class="btn sm bulk" data-act="approveAll">Duyệt tất cả ${L.length} ý tưởng</button>`:''}${L.slice(0,60).map(postCard).join('')}${L.length>60?`<div class="more">+${L.length-60} bài nữa, dùng bộ lọc để thu hẹp</div>`:''}</section>`}).join('')}</div>
+  if(UI.postMode==='board'){body=`<div class="board">${[1,2,'review','fix','done',3,4,5,6].map(s=>{const L=ps.filter(p=>colOf(p)===s).sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));if(s===6&&!L.length)return '';return `<section class="col"><h3><i style="background:${(COLX[s]||STAGES[s-1])[1]}"></i>${h((COLX[s]||STAGES[s-1])[0])}<b>${L.length}</b></h3>${s===1&&L.length>1?`<button class="btn sm bulk" data-act="approveAll">Duyệt tất cả ${L.length} ý tưởng</button>`:''}${L.slice(0,60).map(postCard).join('')}${L.length>60?`<div class="more">+${L.length-60} bài nữa, dùng bộ lọc để thu hẹp</div>`:''}</section>`}).join('')}</div>
    <p class="note">Giai đoạn tự tính như file Excel: ý tưởng phải được duyệt → bài viết “Đã duyệt” → thiết kế “Hoàn tất” (nếu cần) → mọi kênh “Đã đăng”.</p>`}
   else body=panel('',ps.length+' bài',ps.map(p=>`<div class="it" data-open="posts" data-id="${h(p.id)}"><div class="im"><div class="ih"><span class="code">${h(p.id)}</span>${h(p.title)}</div><div class="imeta"><span class="chip" style="background:${STAGES[stage(p)-1][1]}">${h(STAGES[stage(p)-1][0])}</span>${chip(postWarn(p))}${meta(h(chShort(p.channel)),p.owner?h(p.owner):'',p.date?'Đăng '+h(fd(p.date)):'',p.project?h(projName(p.project)):'')}</div></div><div class="ir">${stepBtns(p)}</div></div>`).join(''));
   return head('Nội dung',`${ps.length} bài · kế hoạch từ ý tưởng đến khi đăng`,tools)+filt(['proj','ch','own'])+body}
@@ -855,8 +919,8 @@ function vDesign(){const L=S.designs.filter(d=>(!UI.own||[d.designer,d.reviewer]
   const dl=S.designs.filter(d=>dWarn(d)[0]==='Quá hạn').length;
   return head('Thiết kế ấn phẩm','Hạng mục thiết kế của từng bài, việc trễ hạn lên đầu.',search()+`<button class="btn pri" data-act="add" data-c="designs">+ Hạng mục</button>`)+
   `<div class="stats">${D_ST.map(s=>`<div><b>${S.designs.filter(d=>d.status===s).length}</b><span>${h(s)}</span></div>`).join('')}</div>`+
-  (dl?moodBox('bubbles',`${dl} ấn phẩm quá hạn rồi…`,'Designer ơi, cố lên! Hoặc dời hạn cho thực tế hơn.'):'')+filt(['proj','own'])+
-  panel('',L.length+' hạng mục',L.map(d=>`<div class="it" data-open="designs" data-id="${h(d.id)}"><div class="im"><div class="ih"><span class="code">${h(d.id)}</span>${h(d.item||'')}</div><div class="is">${h(postTitle(d.post))}</div><div class="imeta">${chip(dWarn(d))}${d.aiReq&&!d.aiDoneAt&&d.status==='Đang thiết kế'?chip(['AI đang làm','c-ok']):''}${meta(h(d.type||''),h(d.size||''),dDue(d)?'Hạn '+h(fd(dDue(d))):'',d.link?link(d.link):'')}</div></div><div class="ir">${sel2('designs',d,'designer',members(),'Thiết kế')}${dStepBtns(d)||chip(['Hoàn tất','c-ok'])}</div></div>`).join(''))}
+  (dl?moodBox('bubbles',`${dl} ấn phẩm quá hạn rồi…`,'Designer ơi, cố lên! Hoặc dời hạn cho thực tế hơn.'):'')+filt(['proj','own'])+designGallery(L)+
+  panel('',L.length+' hạng mục',L.map(d=>`<div class="it" data-open="designs" data-id="${h(d.id)}"><div class="im"><div class="ih"><span class="code">${h(d.id)}</span>${h(d.item||'')}</div><div class="is">${h(postTitle(d.post))}</div><div class="imeta">${chip(dWarn(d))}${d.aiReq&&!d.aiDoneAt&&d.status==='Đang thiết kế'?chip(['AI đang làm','c-ok']):''}${meta(h(d.type||''),h(d.size||''),dDue(d)?'Hạn '+h(fd(dDue(d))):'',d.link?link(d.link):'')}</div>${d.status==='Cần sửa'||d.fixAt&&d.status==='Chờ duyệt'?fixNoteHtml(d,'Góp ý:'):''}</div><div class="ir">${sel2('designs',d,'designer',members(),'Thiết kế')}${dStepBtns(d)||chip(['Hoàn tất','c-ok'])}${by('posts',d.post)?.hist?.at(-1)?.items.some(x=>x.id===d.id)?backBtn(by('posts',d.post)):''}</div></div>`).join(''))}
 
 function vCal(){const[y,m]=UI.month.split('-').map(Number);const first=new Date(y,m-1,1);const start=new Date(first);start.setDate(1-((first.getDay()+6)%7));
   const days=[];for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);days.push(ds(d))}
@@ -1103,7 +1167,9 @@ document.addEventListener('click',async e=>{
       if(t.dataset.c==='dists')pre.planStatus='Dự kiến';if(t.dataset.c==='posts'){pre.ideaStatus='Ý tưởng mới';pre.needDesign='Không'}if(t.dataset.c==='tasks')pre.status='Chưa bắt đầu';if(t.dataset.c==='ideas'){pre.status='Mới';pre.date=TODAY}if(t.dataset.c==='meetings')pre.status='Sắp tới';if(t.dataset.c==='designs')pre.status='Chờ brief';
       if(!(edit&&$('#drawer').classList.contains('open')))edit=null;openEd(t.dataset.c,null,pre)}
     else if(a==='step'){if(!$('#drawer').classList.contains('open'))edit=null;await doStep(t.dataset.s,t.dataset.id,t.dataset.x)}
-    else if(a==='pubDist')await pubDist(t.dataset.id);
+    else if(a==='pubDist')await track(by('dists',t.dataset.id).post,STEP_NAMES.pub,()=>pubDist(t.dataset.id));
+    else if(a==='ideaNote'){await addIdeaNote(t.dataset.id);if(edit&&$('#drawer').classList.contains('open')){edit.it={...by(edit.coll,edit.it.id)||edit.it};drawEd()}}
+    else if(a==='stepBack'){if(t.disabled)return;t.disabled=true;await goBack(t.dataset.id);if(edit&&$('#drawer').classList.contains('open')){edit.it={...by(edit.coll,edit.it.id)||edit.it};drawEd()}}
     else if(a.startsWith('kb'))await kbAct(a,t);
     else if(a==='ai')aiWrite(t.dataset.id);
     else if(a==='aiRev'){const v=($('#aiInstr')?.value||'').trim();if(!v){$('#aiInstr')?.focus();toast('Nhập yêu cầu chỉnh trước đã');return}aiWrite(t.dataset.id,v)}
@@ -1118,6 +1184,7 @@ document.addEventListener('click',async e=>{
     else if(a==='undoEd'){await undo();if(edit){edit.it={...by(edit.coll,edit.it.id)||edit.it};drawEd()}}
     else if(a==='approveAll'){const L=postsFiltered().filter(p=>stage(p)===1);if(!t.dataset.confirm){t.dataset.confirm=1;t.textContent=`Bấm lần nữa để duyệt ${L.length} bài`;return}
       const NL=L.map(p=>({...p,ideaStatus:'Đã duyệt',wStatus:p.wStatus||'Chưa viết'}));const cnt=[2,3,4].map(k=>NL.filter(p=>stage(p)===k).length);
+      NL.forEach(p=>{const o=L.find(x=>x.id===p.id);p.hist=[...(o.hist||[]),{l:STEP_NAMES.approve,at:new Date().toISOString(),items:[{c:'posts',id:p.id,before:{ideaStatus:o.ideaStatus??null,wStatus:o.wStatus??null}}]}].slice(-10)});
       await putMany(NL.map(p=>['posts',p]),`Đã duyệt ${L.length} ý tưởng: ${cnt[0]} sang Viết bài${cnt[1]?', '+cnt[1]+' đã viết xong sang Thiết kế':''}${cnt[2]?', '+cnt[2]+' sang Phân phối':''}`,'type')}
     else if(a==='toPost'){const id=t.dataset.id||edit.it.id;const i=by('ideas',id);if(!i)return;const pid=nextCode('posts');
       await put('posts',{id:pid,code:pid,title:i.name,brief:i.desc,pillar:i.pillar,channel:i.channel,ideaStatus:'Đã duyệt',wStatus:'Chưa viết',needDesign:'Không'},{silent:true});

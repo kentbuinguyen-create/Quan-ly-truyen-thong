@@ -579,10 +579,11 @@ async function userAct(a,t){if(!isMod())return deny();
 document.addEventListener('change',async e=>{const el=e.target;if(!el.dataset||!el.dataset.userrole||!isMod())return;
   try{await db.doc('users/'+el.dataset.userrole).set({role:el.value},{merge:true});toast('Đã đổi quyền của '+el.dataset.userrole)}catch(x){fail(x)}});
 
-async function put(coll,item,{silent,noUndo}={}){
+async function put(coll,item,{silent,noUndo,undoing}={}){
   const prev=S[coll].find(x=>x.id===item.id);
   if(!permit(coll,prev,item))return deny();
   if(coll==='tasks')item=syncTask(prev,item);
+  if(!undoing)item=stampAdded(coll,prev,item);
   if(coll==='dists'&&prev&&prev.planStatus==='Đã lên lịch'&&prev.date&&item.date!==prev.date&&!item.planDate)item={...item,planDate:prev.date};
   if(coll==='posts'){const L=postEvents(prev,item);if(L.length)item=addEvents(item,L)}
   if(!noUndo)undoStack.push({coll,id:item.id,prev:prev?{...prev}:null});
@@ -603,7 +604,7 @@ async function del(coll,id){
   toast('Đã xóa '+NAMES[coll]);render();
 }
 async function restore(u){
-  if(u.prev)await put(u.coll,u.prev,{silent:true,noUndo:true});
+  if(u.prev)await put(u.coll,u.prev,{silent:true,noUndo:true,undoing:true});
   else{if(!isMod())return deny();S[u.coll]=S[u.coll].filter(x=>x.id!==u.id);if(mode==='db'){try{await db.collection(u.coll).doc(u.id).delete()}catch(e){fail(e)}}else saveLocal();render()}}
 async function undo(){const u=undoStack.pop();if(!u)return;$('#toast').classList.remove('show');
   if(u.group){for(const x of [...u.group].reverse())await restore(x);toast('Đã hoàn tác '+u.group.length+' thay đổi')}else await restore(u)}
@@ -612,6 +613,7 @@ async function putMany(list,msg,pc){const grp=[];
   for(const[coll,it0] of list){let it={...it0};if(!it.id){it.id=nextCode(coll);it.code=it.id}
     const prev=S[coll].find(x=>x.id===it.id);grp.push({coll,id:it.id,prev:prev?{...prev}:null});
     if(coll==='posts'){const L=postEvents(prev,it);if(L.length)it=addEvents(it,L)}
+    it=stampAdded(coll,prev,it);
     const i=S[coll].findIndex(x=>x.id===it.id);if(i>=0)S[coll][i]=it;else S[coll].push(it);
     if(mode==='db'){try{await db.collection(coll).doc(it.id).set(clean(it))}catch(e){fail(e);break}}}
   for(const g of grp)if(g.coll==='designs')await designEvent(g.prev,by('designs',g.id));
@@ -705,7 +707,7 @@ function field([k,label,o={}],it){
 let edit=null;
 function openEd(coll,id,preset={}){
   if(!id&&!canCreate(coll))return deny();
-  if(coll==='posts'&&id){markSeen(id);notiOpen=false;render()}
+  if(['posts','projects','tasks'].includes(coll)&&id){markSeen(id);notiOpen=false;render()}
   const quick=preset.quick||null;preset={...preset};delete preset.quick;
   const it=id?{...by(coll,id)}:{id:nextCode(coll),code:null,...preset};if(!it.code)it.code=it.id;
   edit={coll,it,quick,isNew:!id,back:edit&&$('#drawer').classList.contains('open')?{...edit}:null};
@@ -1118,16 +1120,25 @@ function postEvents(prev,x){if(!prev)return ['Bài mới được tạo'];const 
 async function designEvent(prev,d){if(!d.post||(prev&&prev.status===d.status&&prev.img===d.img))return;const p=by('posts',d.post);if(!p)return;
   const t='Thiết kế “'+(d.item||d.id)+'”: '+(prev&&prev.status===d.status?'có ảnh xem trước mới':(d.status||'Chờ brief')+(d.status==='Cần sửa'&&d.fixNote?' — '+cut(d.fixNote):''));
   await put('posts',addEvents(p,[t]),{silent:true,noUndo:true})}
+/* Người phụ trách dự án được báo khi có dự án mới hoặc task mới trong dự án.
+   Dấu "added" nằm trên chính task/dự án, vì Editor và Designer không được ghi vào dự án. */
+function stampAdded(c,prev,x){
+  const fresh=c==='projects'?!prev:c==='tasks'&&!!x.project&&x.project!==prev?.project;
+  return fresh?{...x,added:{by:reviewerName(),byEmail:MYMAIL,at:new Date().toISOString()}}:x}
+function planEvents(){if(ROLE==='guest'||!MYNAME)return [];
+  const mine=a=>a&&!(MYMAIL&&a.byEmail===MYMAIL);
+  return [...S.projects.filter(p=>p.owner===MYNAME&&mine(p.added)).map(p=>({...p.added,coll:'projects',p:{id:p.id,title:p.name},t:'Dự án mới, bạn là người phụ trách'})),
+    ...S.tasks.flatMap(k=>{const pr=k.project&&by('projects',k.project);return pr&&pr.owner===MYNAME&&mine(k.added)?[{...k.added,coll:'tasks',p:{id:k.id,title:k.name},t:'Task mới trong dự án “'+pr.name+'”'+(k.owner?' · giao cho '+k.owner:' · chưa giao')}]:[]})]}
 const newMark=p=>{const n=unseen(p);return n?`<span class="newmark" title="Có ${n} thay đổi mới">🔔 ${n} mới</span>`:''};
-const WHATS_NEW=['Phân quyền theo tài khoản; thông báo hiện theo quyền của bạn.','Chuông thông báo ở góc web và dấu 🔔 trên bài có thay đổi.','Cột Duyệt bài, Chờ sửa, Đã sửa.','Yêu cầu sửa phải kèm góp ý; góp ý được cả ở khâu ý tưởng.','Nút Quay lại khi bấm nhầm.','Khung Thiết kế đã làm ở trang Thiết kế.'];
+const WHATS_NEW=['Người phụ trách dự án được báo khi có dự án mới hoặc task mới trong dự án.','Phân quyền theo tài khoản; thông báo hiện theo quyền của bạn.','Chuông thông báo ở góc web và dấu 🔔 trên bài có thay đổi.','Cột Duyệt bài, Chờ sửa, Đã sửa.','Yêu cầu sửa phải kèm góp ý; góp ý được cả ở khâu ý tưởng.','Nút Quay lại khi bấm nhầm.','Khung Thiết kế đã làm ở trang Thiết kế.'];
 let notiOpen=false;
 function drawBell(){let box=document.getElementById('noti');if(mode==='loading')return;
   if(!box){box=document.createElement('div');box.id='noti';document.body.appendChild(box)}
   if(ROLE==='guest'){box.innerHTML='';return}
-  const m=seenMap(),all=S.posts.flatMap(p=>myEvents(p).map(e=>({...e,p}))).sort((a,b)=>b.at.localeCompare(a.at)).slice(0,50),n=S.posts.reduce((a,p)=>a+unseen(p,m),0);
+  const m=seenMap(),plan=planEvents(),all=[...S.posts.flatMap(p=>myEvents(p).map(e=>({...e,p,coll:'posts'}))),...plan].sort((a,b)=>b.at.localeCompare(a.at)).slice(0,50),n=S.posts.reduce((a,p)=>a+unseen(p,m),0)+plan.filter(e=>e.at>lastSeen(m,e.p.id)).length;
   const when=at=>{const d=new Date(at);return pad(d.getHours())+':'+pad(d.getMinutes())+' '+pad(d.getDate())+'/'+pad(d.getMonth()+1)};
   box.innerHTML=(notiOpen?`<div class="notipanel" role="dialog" aria-label="Thông báo"><div class="notihd"><b>Thông báo</b><button class="btn sm ghost" data-act="notiRead">Đánh dấu đã đọc</button></div>
-   <div class="notilist">${all.map(e=>`<div class="notiit${e.at>lastSeen(m,e.p.id)?' unread':''}" data-open="posts" data-id="${h(e.p.id)}"><b>${h(e.p.id)} · ${h(e.p.title)}</b><div>${h(e.t)}</div><div class="note">${h(e.by)} · ${when(e.at)}</div></div>`).join('')||'<div class="empty">Chưa có thay đổi nào.</div>'}
+   <div class="notilist">${all.map(e=>`<div class="notiit${e.at>lastSeen(m,e.p.id)?' unread':''}" data-open="${e.coll}" data-id="${h(e.p.id)}"><b>${h(e.p.id)} · ${h(e.p.title)}</b><div>${h(e.t)}</div><div class="note">${h(e.by)} · ${when(e.at)}</div></div>`).join('')||'<div class="empty">Chưa có thay đổi nào.</div>'}
    <div class="notiit"><b>Web có gì mới</b><ul>${WHATS_NEW.map(x=>'<li>'+h(x)+'</li>').join('')}</ul></div></div></div>`:'')+
    `<button class="notibtn" data-act="notiToggle" aria-label="Thông báo, ${n} mục chưa đọc">🔔${n?`<i>${n>99?'99+':n}</i>`:''}</button>`}
 

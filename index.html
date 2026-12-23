@@ -19,6 +19,14 @@ a{color:var(--rose)}.scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 .fixnote{border-left:3px solid var(--rose);background:var(--soft);border-radius:8px;padding:6px 9px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.pgk{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.pgl{display:grid;gap:14px}.pgp{padding:16px;display:grid;gap:10px;min-width:0}
+.pgh{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.pgn{background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer}.pgtitle{font-size:17px;flex:1}
+.pgt{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:6px}
+.pgm{font-size:13px;color:var(--mute)}
+.pgc{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px}.pgc .f{width:auto}
+.pgu{background:var(--soft);border-radius:8px;padding:6px 9px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
 .dzrv{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;display:grid;gap:8px}
 .dzrv h4{margin:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .dzbig{display:block;width:100%;max-height:70vh;object-fit:contain;border-radius:8px;cursor:zoom-in;background:var(--soft)}
@@ -437,7 +445,7 @@ const ALT={bubbles:'Bé tóc vàng lo lắng trước máy tính',buttercup:'Bé
 const pic=(k,cls='')=>`<img src="${IMG[k]}" alt="${ALT[k]}" class="${cls}" loading="lazy">`;
 const pe=(k,t)=>`<div class="pe">${pic(k)}<span>${t}</span></div>`;
 const moodBox=(k,t,d)=>`<div class="moodbox">${pic(k)}<span><b>${t}</b><p>${d}</p></span></div>`;
-const ICO={'tai-khoan':'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4','viec-cua-toi':'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-7 8-7s8 3 8 7','tong-quan':'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z','noi-dung':'M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z','viet-bai':'M4 20h4L19 9l-4-4L4 16zM13 7l4 4','thiet-ke':'M4 5h16v14H4zM4 15l5-5 5 5 2-2 4 4M15 9.5h.01','lich-dang':'M4 6h16v14H4zM4 10h16M9 3v5M15 3v5','hieu-qua':'M5 20V11M11 20V5M17 20v-8M3 20h18','du-an':'M3 6h7l2 2h9v11H3z','task':'M4 4h16v16H4zM8 12l3 3 5-6','y-tuong':'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z','hop':'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2 20c0-3.5 3-6 7-6s7 2.5 7 6M16 4a3.5 3.5 0 0 1 0 7M18 14c2.5.6 4 2.8 4 6','cai-dat':'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4'};
+const ICO={'tien-do':'M4 20V10M10 20V4M16 20v-7M22 20H2','tai-khoan':'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4','viec-cua-toi':'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-7 8-7s8 3 8 7','tong-quan':'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z','noi-dung':'M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z','viet-bai':'M4 20h4L19 9l-4-4L4 16zM13 7l4 4','thiet-ke':'M4 5h16v14H4zM4 15l5-5 5 5 2-2 4 4M15 9.5h.01','lich-dang':'M4 6h16v14H4zM4 10h16M9 3v5M15 3v5','hieu-qua':'M5 20V11M11 20V5M17 20v-8M3 20h18','du-an':'M3 6h7l2 2h9v11H3z','task':'M4 4h16v16H4zM8 12l3 3 5-6','y-tuong':'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z','hop':'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2 20c0-3.5 3-6 7-6s7 2.5 7 6M16 4a3.5 3.5 0 0 1 0 7M18 14c2.5.6 4 2.8 4 6','cai-dat':'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4'};
 const ico=k=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[k]}"/></svg>`;
 ICO.tracker='M9 4h6v3H9zM9 5H5v16h14V5h-4M8 14l3 3 5-6';
 ICO['kho-kien-thuc']='M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11';
@@ -497,7 +505,7 @@ function permit(c,prev,next){
 function deny(){celebrate=null;toast('Tài khoản của bạn ('+ROLE_NAMES[ROLE]+') không có quyền làm việc này.');render();return false}
 
 const STEP_WHO={'w-aicheck':isMod,approve:isMod,'w-approve':isMod,'w-design':isMod,'w-fix':isMod,'d-approve':isMod,'d-fix':isMod,ai:isEd,'w-start':isEd,'w-submit':isEd,'d-skip':isEd,sched:isEd,pub:isEd,'open-dist':isEd,'d-add':isDes,'d-start':isDes,'d-submit':isDes,'d-ai':isDes};
-const ACT_WHO={approveAll:isMod,del:isMod,saveSet:isMod,kbDel:isMod,userAdd:isMod,userDel:isMod,quick:isEd,claim:isEd,ai:isEd,aiRev:isEd,aiStop:isEd,aiBatch:isEd,aiBatchStop:isEd,pubDist:isEd,trkImport:isEd,toPost:isEd,kbAdd:isEd,kbAddLink:isEd,kbEdit:isEd,kbSave:isEd,kbSeed:isEd,ideaNote:isEd,stepBack:canEditAny,undoEd:canEditAny,taskDone:canEditAny};
+const ACT_WHO={approveAll:isMod,del:isMod,saveSet:isMod,kbDel:isMod,userAdd:isMod,userDel:isMod,quick:isEd,claim:isEd,ai:isEd,aiRev:isEd,aiStop:isEd,aiBatch:isEd,aiBatchStop:isEd,pubDist:isEd,trkImport:isEd,toPost:isEd,kbAdd:isEd,kbAddLink:isEd,kbEdit:isEd,kbSave:isEd,kbSeed:isEd,ideaNote:isEd,stepBack:canEditAny,undoEd:canEditAny,taskDone:canEditAny,taskNote:canEditAny};
 const hide=(el,off)=>{const v=off?'none':'';if(el.style.display!==v)el.style.display=v};
 const lock=(el,off)=>{if(off&&!el.disabled){el.disabled=true;el.dataset.locked='1'}else if(!off&&el.dataset.locked){el.disabled=false;delete el.dataset.locked}};
 function pruneVerdict(sel,coll,key){const v=VERDICT[coll];if(isMod()||!v||v[0]!==key)return;
@@ -559,6 +567,7 @@ document.addEventListener('change',async e=>{const el=e.target;if(!el.dataset||!
 async function put(coll,item,{silent,noUndo}={}){
   const prev=S[coll].find(x=>x.id===item.id);
   if(!permit(coll,prev,item))return deny();
+  if(coll==='tasks')item=syncTask(prev,item);
   if(coll==='dists'&&prev&&prev.planStatus==='Đã lên lịch'&&prev.date&&item.date!==prev.date&&!item.planDate)item={...item,planDate:prev.date};
   if(coll==='posts'){const L=postEvents(prev,item);if(L.length)item=addEvents(item,L)}
   if(!noUndo)undoStack.push({coll,id:item.id,prev:prev?{...prev}:null});
@@ -658,7 +667,7 @@ const F={
  designs:[['post','Bài',{t:'sel',o:()=>S.posts.map(p=>[p.id,p.id+' · '+p.title]),w:1,req:1}],['item','Hạng mục / ấn phẩm',{w:1,req:1}],['type','Loại ấn phẩm',sel(()=>S.settings.designTypes||[])],['size','Kích thước / tỉ lệ'],['channel','Kênh sử dụng',sel(channels)],['status','Trạng thái',sel(()=>D_ST)],['designer','Người thiết kế',sel(members)],['reviewer','Người duyệt',sel(members)],['draftDue','Hạn bản nháp',{t:'date'}],['finalDue','Hạn final',{t:'date'}],['rounds','Số vòng sửa',{t:'num'}],['link','Link file (Canva / Figma / Drive)'],['note','Yêu cầu / ghi chú',{t:'area',w:1}]],
  dists:[['post','Bài',{t:'sel',o:()=>S.posts.map(p=>[p.id,p.id+' · '+p.title]),w:1}],['title','Tiêu đề (nếu không gắn bài)',{w:1}],['channel','Kênh',{...sel(channels),req:1}],['form','Hình thức',sel(()=>S.settings.distForms||[])],['date','Ngày đăng',{t:'date'}],['time','Giờ đăng',{t:'time'}],['poster','Người đăng',sel(members)],['planStatus','Trạng thái lịch',sel(()=>PLAN_ST)],['budget','Ngân sách QC (VNĐ)',{t:'num'}],['caption','Caption / nội dung kèm',{t:'area',w:1}],['hashtag','Hashtag / CTA',{w:1}],
   ['#','Kết quả đăng'],['pubStatus','Trạng thái đăng',sel(()=>PUB_ST)],['pubAt','Ngày đã đăng',{t:'date'}],['pubLink','Link bài đăng',{w:1}],['reach','Tiếp cận (reach)',{t:'num'}],['views','Lượt xem video',{t:'num'}],['reacts','Reaction / like',{t:'num'}],['comments','Bình luận',{t:'num'}],['shares','Chia sẻ / lưu',{t:'num'}],['clicks','Click / truy cập',{t:'num'}],['pubNote','Ghi chú / bài học',{t:'area',w:1}]],
- tasks:[['name','Tên task',{w:1,req:1}],['project','Dự án',{t:'sel',o:()=>S.projects.map(p=>[p.id,p.name])}],['owner','Phụ trách',sel(members)],['priority','Ưu tiên',sel(()=>PRIO)],['status','Trạng thái',sel(()=>T_ST)],['start','Bắt đầu',{t:'date'}],['due','Hạn hoàn thành',{t:'date'}],['doneDate','Ngày xong thực tế',{t:'date'}],['est','Ước tính (giờ)',{t:'num'}],['actual','Thực tế (giờ)',{t:'num'}],['note','Ghi chú',{t:'area',w:1}]],
+ tasks:[['name','Tên task',{w:1,req:1}],['project','Dự án',{t:'sel',o:()=>S.projects.map(p=>[p.id,p.name])}],['owner','Phụ trách',sel(members)],['priority','Ưu tiên',sel(()=>PRIO)],['status','Trạng thái',sel(()=>T_ST)],['progress','Tiến độ (%)',{t:'num'}],['start','Bắt đầu',{t:'date'}],['due','Hạn hoàn thành',{t:'date'}],['doneDate','Ngày xong thực tế',{t:'date'}],['est','Ước tính (giờ)',{t:'num'}],['actual','Thực tế (giờ)',{t:'num'}],['note','Ghi chú',{t:'area',w:1}]],
  ideas:[['name','Ý tưởng',{w:1,req:1}],['desc','Mô tả / ghi chú',{t:'area',w:1}],['proposer','Người đề xuất',sel(members)],['status','Trạng thái',sel(()=>IDEA_LIST_ST)],['pillar','Trụ cột nội dung',sel(()=>S.settings.pillars||[])],['channel','Kênh gợi ý',sel(channels)],['i','Tác động (1-5)',{t:'rng'}],['e','Độ dễ làm (1-5)',{t:'rng'}],['c','Tự tin (1-5)',{t:'rng'}],['date','Ngày đề xuất',{t:'date'}]],
  meetings:[['name','Tên cuộc họp / sự kiện',{w:1,req:1}],['date','Ngày',{t:'date'}],['time','Giờ',{t:'time'}],['type','Loại',sel(()=>M_TYPE)],['status','Trạng thái',sel(()=>M_ST)],['place','Địa điểm / link'],['host','Chủ trì',sel(members)],['attendees','Người tham dự',{t:'multi',o:members,w:1}],['agenda','Nội dung / agenda',{t:'area',w:1}],['minutes','Quyết định & ghi chú (biên bản)',{t:'area',w:1}],['followup','Việc cần làm sau họp',{t:'area',w:1}],['task','Task liên quan',{t:'sel',o:()=>S.tasks.map(t=>[t.id,t.id+' · '+t.name])}],['followDue','Hạn việc',{t:'date'}]],
  quickPost:[['title','Tiêu đề bài',{w:1,req:1}],['channels','Đăng trên kênh',{t:'multi',o:channels,w:1}],['date','Ngày đăng',{t:'date'}],['time','Giờ đăng',{t:'time'}],['owner','Phụ trách',sel(members)],['writer','Người viết',sel(members)],['project','Dự án',{t:'sel',o:()=>S.projects.map(p=>[p.id,p.name])}],['needDesign','Cần thiết kế?',sel(()=>['Có','Không'])],['brief','Brief / thông điệp chính',{t:'area',w:1}],['approved','Duyệt ý tưởng luôn (bỏ qua bước 1)',{t:'chk',w:1}]],
@@ -908,7 +917,7 @@ async function pubDist(id){const d={...by('dists',id)};d.pubStatus='Đã đăng'
 /* ---------- views ---------- */
 let view='tong-quan';let ME='';try{ME=localStorage.getItem('tt-me')||''}catch(e){}
 const UI={me:ME,q:'',proj:'',ch:'',own:'',postMode:'board',month:TODAY.slice(0,7),repMonth:TODAY.slice(0,7),sort:null,day:null};
-const VIEWS=[['=','Hằng ngày'],['viec-cua-toi','Việc của tôi'],['tong-quan','Tổng quan'],['noi-dung','Nội dung'],['lich-dang','Lịch đăng'],['tracker','Tracker'],['=','Theo khâu'],['viet-bai','Viết bài'],['thiet-ke','Thiết kế'],['hieu-qua','Hiệu quả'],['=','Kế hoạch'],['du-an','Dự án'],['task','Task'],['y-tuong','Ý tưởng'],['hop','Họp & sự kiện'],['=','Tri thức'],['kho-kien-thuc','Kho kiến thức'],['-'],['cai-dat','Cài đặt'],['tai-khoan','Tài khoản & quyền']];
+const VIEWS=[['=','Hằng ngày'],['viec-cua-toi','Việc của tôi'],['tong-quan','Tổng quan'],['noi-dung','Nội dung'],['lich-dang','Lịch đăng'],['tracker','Tracker'],['=','Theo khâu'],['viet-bai','Viết bài'],['thiet-ke','Thiết kế'],['hieu-qua','Hiệu quả'],['=','Kế hoạch'],['du-an','Dự án'],['tien-do','Tiến độ dự án'],['task','Task'],['y-tuong','Ý tưởng'],['hop','Họp & sự kiện'],['=','Tri thức'],['kho-kien-thuc','Kho kiến thức'],['-'],['cai-dat','Cài đặt'],['tai-khoan','Tài khoản & quyền']];
 function counts(){const o={};if(mode==='local')kbLocalLoad();
   o['noi-dung']=S.posts.filter(p=>{const s=stage(p);return s>=1&&s<=4}).length;
   o['viet-bai']=S.posts.filter(p=>p.wStatus&&p.wStatus!=='Đã duyệt').length;
@@ -999,10 +1008,10 @@ function vMine(){const me=UI.me;
    (body||'')}
 function postsFiltered(){return S.posts.filter(p=>(!UI.proj||p.project===UI.proj)&&(!UI.ch||p.channel===UI.ch||distsOf(p.id).some(d=>d.channel===UI.ch))&&(!UI.own||[p.owner,p.writer,p.reviewer].includes(UI.own))&&match(p.id,p.title,p.brief,p.pillar))}
 /* ---------- góp ý duyệt & thiết kế đã làm ---------- */
-function askFix(title){return new Promise(res=>{const d=document.createElement('dialog');d.className='fixdlg';
-  d.innerHTML=`<form method="dialog"><h3>${h(title)}</h3><textarea class="f" rows="5" aria-label="Góp ý" placeholder="Cần sửa gì? Ghi cụ thể để người viết, người thiết kế hoặc AI làm theo."></textarea><p class="note" role="alert"></p><div class="airow"><button type="button" class="btn go" data-ok>Gửi góp ý</button><button type="button" class="btn ghost" data-no>Hủy</button></div></form>`;
+function askFix(title,ph,okLabel){return new Promise(res=>{const d=document.createElement('dialog');d.className='fixdlg';
+  d.innerHTML=`<form method="dialog"><h3>${h(title)}</h3><textarea class="f" rows="5" aria-label="Góp ý" placeholder="${h(ph||'Cần sửa gì? Ghi cụ thể để người viết, người thiết kế hoặc AI làm theo.')}"></textarea><p class="note" role="alert"></p><div class="airow"><button type="button" class="btn go" data-ok>${h(okLabel||'Gửi góp ý')}</button><button type="button" class="btn ghost" data-no>Hủy</button></div></form>`;
   document.body.appendChild(d);const ta=d.querySelector('textarea');const end=v=>{d.close();d.remove();res(v)};
-  d.querySelector('[data-ok]').onclick=()=>{const v=ta.value.trim();if(!v){d.querySelector('[role=alert]').textContent='Cần nhập góp ý trước khi gửi.';ta.focus();return}end(v)};
+  d.querySelector('[data-ok]').onclick=()=>{const v=ta.value.trim();if(!v){d.querySelector('[role=alert]').textContent='Cần nhập nội dung trước khi gửi.';ta.focus();return}end(v)};
   d.querySelector('[data-no]').onclick=()=>end(null);d.addEventListener('cancel',e=>{e.preventDefault();end(null)});
   d.addEventListener('click',e=>e.stopPropagation());d.addEventListener('keydown',e=>e.stopPropagation());d.showModal();ta.focus()})}
 const reviewerName=()=>MYNAME||UI.me||(auth&&auth.currentUser&&(auth.currentUser.displayName||auth.currentUser.email))||'Người duyệt';
@@ -1310,6 +1319,47 @@ function heat(Y,M,isY,pdate){
 function vProjects(){return head('Dự án / chiến dịch',`${S.projects.length} dự án`,`<button class="btn pri" data-act="add" data-c="projects">+ Dự án</button>`)+
   `<div class="grid g3">${S.projects.map(pr=>{const s=projStats(pr);return `<div class="card" data-open="projects" data-id="${h(pr.id)}" style="cursor:pointer"><h2><span>${h(pr.name)}</span><small>${h(pr.id)}</small></h2><p style="margin:-4px 0 12px;font-size:14px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${h(pr.goal||'')}</p><div class="bar" style="margin-bottom:8px"><i style="width:${s.p*100}%"></i>${s.tp!=null?`<u style="left:${s.tp*100}%"></u>`:''}</div><div class="derived" style="margin:0">${chip(s.hl)}<span class="chip">${s.done}/${s.total} bài</span><span class="chip">${s.open} task mở</span>${pr.status?`<span class="chip">${h(pr.status)}</span>`:''}${pr.owner?`<span class="chip">${h(pr.owner)}</span>`:''}${pr.end?`<span class="chip">Hạn ${h(fd(pr.end))}</span>`:''}</div>${s.reach?`<div class="note">Tiếp cận ${fmtN(s.reach)} · Ngân sách ${fmtN(s.budget)}đ</div>`:''}</div>`}).join('')}</div>`}
 
+/* ---------- tiến độ dự án ---------- */
+const tPct=t=>t.status==='Hoàn thành'?100:Math.min(100,Math.max(0,num(t.progress)));
+const tLate=t=>t.status!=='Hoàn thành'&&!!t.due&&diff(t.due)<0;
+const avgPct=L=>L.length?Math.round(L.reduce((a,t)=>a+tPct(t),0)/L.length):0;
+/* giữ % và trạng thái khớp nhau */
+function syncTask(prev,t){const x={...t},was=prev||{};
+  if(x.status!==was.status&&x.status==='Hoàn thành')x.progress=100;
+  else if(x.progress!==was.progress&&x.progress!==''&&x.progress!=null){x.progress=Math.min(100,Math.max(0,num(x.progress)));
+    if(x.progress===100)x.status='Hoàn thành';else if(was.status==='Hoàn thành'||(x.progress>0&&(!x.status||x.status==='Chưa bắt đầu')))x.status='Đang làm'}
+  else if(was.status==='Hoàn thành'&&x.status!=='Hoàn thành'&&num(x.progress)===100)x.progress=x.status==='Chưa bắt đầu'?0:90;
+  if(x.status==='Hoàn thành'){if(!x.doneDate)x.doneDate=TODAY}else if(was.status==='Hoàn thành')x.doneDate='';
+  return x}
+async function addTaskNote(id){const text=await askFix('Cập nhật tiến độ','Đã làm được gì, đang vướng gì, bước tiếp theo?','Lưu cập nhật');if(!text)return;const t=by('tasks',id);if(!t)return;
+  await put('tasks',{...t,updates:[...(t.updates||[]),{text,by:reviewerName(),at:new Date().toISOString(),p:tPct(t)}].slice(-30)})}
+const dm=at=>fd(String(at||'').slice(0,10));
+function trackRow(t){const pc=tPct(t),u=(t.updates||[]).slice().reverse(),open=UI.tHist===t.id;
+  const pcs=[...new Set([0,10,25,50,75,90,100,pc])].sort((a,b)=>a-b);
+  return `<div class="pgt"><div class="pgh"><button class="pgn" data-open="tasks" data-id="${h(t.id)}">${h(t.name)}</button>${chip(tWarn(t))}</div>
+  <div class="pgm">${h(t.id)}${t.owner?' · '+h(t.owner):' · chưa giao'}${t.due?' · hạn '+h(fd(t.due)):''}</div>
+  <div class="bar"><i style="width:${pc}%"></i></div>
+  <div class="pgc"><label>Trạng thái ${inl('tasks',t,'status',T_ST)}</label>
+   <label>Tiến độ <select class="f" data-inl="tasks" data-id="${h(t.id)}" data-k="progress" data-num aria-label="Tiến độ">${pcs.map(v=>`<option value="${v}"${v===pc?' selected':''}>${v}%</option>`).join('')}</select></label>
+   ${t.project?'':`<label>Dự án <select class="f" data-inl="tasks" data-id="${h(t.id)}" data-k="project" aria-label="Gắn dự án">${opt(S.projects.map(p=>[p.id,p.name]),'','Chọn dự án')}</select></label>`}
+   <button class="btn sm" data-act="taskNote" data-id="${h(t.id)}">+ Cập nhật</button>
+   ${u.length>1?`<button class="btn sm ghost" data-act="taskHist" data-id="${h(t.id)}">${open?'Thu gọn':'Lịch sử ('+u.length+')'}</button>`:''}</div>
+  ${(open?u:u.slice(0,1)).map(x=>`<div class="pgu"><b>${h(x.by||'')}</b> · ${h(dm(x.at))} · ${x.p??0}%<div>${h(x.text)}</div></div>`).join('')}</div>`}
+function vProgress(){const all=S.tasks.filter(t=>(!UI.own||t.owner===UI.own)&&match(t.id,t.name,t.note));
+  const filtering=!!(UI.own||UI.q),open=all.filter(t=>t.status!=='Hoàn thành'),late=all.filter(tLate),wait=all.filter(t=>t.status==='Chờ phản hồi');
+  UI.pgShut=UI.pgShut||{};
+  const block=(id,name,L,pr)=>{const whole=pr?S.tasks.filter(t=>t.project===id):L,pc=avgPct(whole),done=whole.filter(t=>t.status==='Hoàn thành').length,s=pr?projStats(pr):null,shut=UI.pgShut[id];
+    return `<section class="card pgp"><div class="pgh"><button class="pgn pgtitle" data-act="pgToggle" data-id="${h(id)}" aria-expanded="${!shut}">${shut?'▸':'▾'} ${h(name)}</button>${pr?`<strong>${whole.length?pc+'%':'—'}</strong>`:''}</div>
+    ${pr?`<div class="bar"><i style="width:${pc}%"></i></div><div class="derived">${pr.status?`<span class="chip">${h(pr.status)}</span>`:''}<span class="chip">${done}/${whole.length} task xong</span><span class="chip">${s.done}/${s.total} bài đã đăng</span>${whole.some(tLate)?`<span class="chip c-bad">${whole.filter(tLate).length} task quá hạn</span>`:''}${pr.owner?`<span class="chip">${h(pr.owner)}</span>`:''}${pr.end?`<span class="chip">Hạn ${h(fd(pr.end))}</span>`:''}</div>`:''}
+    ${shut?'':`${L.slice().sort((a,b)=>(a.status==='Hoàn thành')-(b.status==='Hoàn thành')||String(a.due||'9').localeCompare(b.due||'9')).map(trackRow).join('')||'<div class="empty">Chưa có task.</div>'}
+    <div class="airow"><button class="btn sm" data-act="add" data-c="tasks"${pr?` data-project="${h(id)}"`:''}>+ Task</button>${pr?`<button class="btn sm ghost" data-open="projects" data-id="${h(id)}">Chi tiết dự án</button>`:''}</div>`}</section>`};
+  const groups=S.projects.map(pr=>[pr,all.filter(t=>t.project===pr.id)]).filter(([,L])=>!filtering||L.length).sort((a,b)=>(b[1].length>0)-(a[1].length>0));
+  const loose=all.filter(t=>!t.project||!by('projects',t.project));
+  const kpi=(l,v)=>`<div class="kpi"><span>${l}</span><strong>${v}</strong></div>`;
+  return head('Tiến độ dự án','% của dự án là trung bình tiến độ các task trong dự án',search())+filt(['own'])+
+  `<div class="pgk">${kpi('Task đang mở',open.length)}${kpi('Quá hạn',late.length)}${kpi('Chờ phản hồi',wait.length)}${kpi('Tiến độ chung',avgPct(all)+'%')}</div>
+  <div class="pgl">${groups.map(([pr,L])=>block(pr.id,pr.name,L,pr)).join('')}${loose.length?block('_none','Chưa gắn dự án ('+loose.length+')',loose,null):''}</div>`}
+
 function vTasks(){const L=S.tasks.filter(t=>(!UI.proj||t.project===UI.proj)&&(!UI.own||t.owner===UI.own)&&match(t.id,t.name,t.note));
   return head('Task chung của team',`${L.filter(t=>t.status!=='Hoàn thành').length} task đang mở · kéo thẻ giữa các cột để đổi trạng thái`,search()+`<button class="btn pri" data-act="add" data-c="tasks">+ Task</button>`)+filt(['proj','own'])+
   `<div class="board">${T_ST.map(s=>{const C=L.filter(t=>(t.status||'Chưa bắt đầu')===s);return `<section class="col" data-drop-status="${h(s)}"><h3><i style="background:${s==='Hoàn thành'?'var(--mint)':s==='Đang làm'?'var(--pink)':s==='Chờ phản hồi'?'var(--amber)':'var(--lilac)'}"></i>${h(s)}<b>${C.length}</b></h3>${C.map(t=>`<div class="tk" draggable="true" data-tdrag="${h(t.id)}" data-open="tasks" data-id="${h(t.id)}"><b style="font-weight:600">${h(t.name)}</b><div class="c"><span>${h(t.id)}</span>${t.owner?`<span>${h(t.owner)}</span>`:''}${t.due?`<span>Hạn ${h(fd(t.due))}</span>`:''}${t.project?`<span>${h(projName(t.project)).slice(0,30)}</span>`:''}</div>${t.note?`<div class="c">${h(t.note)}</div>`:''}<div class="ft">${chip(tWarn(t))}${t.priority?`<span class="chip ${t.priority==='Cao'?'c-bad':''}">${h(t.priority)}</span>`:''}</div></div>`).join('')}</section>`}).join('')}</div>`}
@@ -1346,7 +1396,7 @@ function vSettings(){const st=S.settings;const ta=(k,l)=>`<label class="w">${h(l
    <label>Ngưỡng quá tải (việc mở / người)<input class="f" type="number" data-setn="loadLimit" value="${h(st.loadLimit??12)}"></label>
   </form><div class="acts"><span class="sp"></span><button class="btn pri" data-act="saveSet">Lưu cài đặt</button></div></div>`}
 
-const RENDER={'viec-cua-toi':vMine,'tong-quan':vOverview,'noi-dung':vPosts,'viet-bai':vWriting,'thiet-ke':vDesign,'lich-dang':vCal,'tracker':vTracker,'hieu-qua':vReport,'du-an':vProjects,'task':vTasks,'y-tuong':vIdeas,'kho-kien-thuc':vKb,'hop':vMeet,'cai-dat':vSettings,'tai-khoan':vAccounts};
+const RENDER={'viec-cua-toi':vMine,'tong-quan':vOverview,'noi-dung':vPosts,'viet-bai':vWriting,'thiet-ke':vDesign,'lich-dang':vCal,'tracker':vTracker,'hieu-qua':vReport,'du-an':vProjects,'task':vTasks,'tien-do':vProgress,'y-tuong':vIdeas,'kho-kien-thuc':vKb,'hop':vMeet,'cai-dat':vSettings,'tai-khoan':vAccounts};
 let rq=0;function render(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;drawBell();
   if(mode==='loading')return;
   const a=document.activeElement;const keep=a&&a.dataset&&a.dataset.ui==='q'?[a.selectionStart]:null;
@@ -1464,6 +1514,9 @@ document.addEventListener('click',async e=>{
       if(!(edit&&$('#drawer').classList.contains('open')))edit=null;openEd(t.dataset.c,null,pre)}
     else if(a==='step'){if(!$('#drawer').classList.contains('open'))edit=null;await doStep(t.dataset.s,t.dataset.id,t.dataset.x)}
     else if(a==='pubDist'){const pid=by('dists',t.dataset.id).post;if(pid)await track(pid,STEP_NAMES.pub,()=>pubDist(t.dataset.id));else await pubDist(t.dataset.id)}
+    else if(a==='taskNote')await addTaskNote(t.dataset.id);
+    else if(a==='taskHist'){UI.tHist=UI.tHist===t.dataset.id?null:t.dataset.id;render()}
+    else if(a==='pgToggle'){UI.pgShut[t.dataset.id]=!UI.pgShut[t.dataset.id];render()}
     else if(a==='dzZoom')zoomDesign(t.dataset.id);
     else if(a==='trkImport')$('#trkFile').click();
     else if(a==='notiToggle'){notiOpen=!notiOpen;drawBell()}

@@ -1,0 +1,72 @@
+rules_version = '2';
+// Phân quyền cho app Quản lý truyền thông. Dán vào Firebase Console > Firestore Database > Rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function email() { return request.auth.token.email.lower(); }
+    // Hai Moderator gốc (phải khớp ROOT_MODS trong index.html)
+    function root() { return email() in ['nguyen.bui@affina.com.vn', 'khanh.pham@affina.com.vn']; }
+    function userPath() { return /databases/$(database)/documents/users/$(email()); }
+    function role() {
+      return !signedIn() ? 'none'
+        : root() ? 'moderator'
+        : exists(userPath()) ? get(userPath()).data.get('role', 'guest') : 'none';
+    }
+    function member() { return role() in ['moderator', 'editor', 'designer', 'guest']; }
+    function mod() { return role() == 'moderator'; }
+    function editor() { return role() == 'editor'; }
+    function designer() { return role() == 'designer'; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    match /users/{id} {
+      allow get: if signedIn() && (id == email() || mod());
+      allow list, write: if mod();
+    }
+
+    match /posts/{id} {
+      allow read: if member();
+      allow delete: if mod();
+      allow create: if mod() || (editor()
+        && request.resource.data.get('ideaStatus', 'Ý tưởng mới') == 'Ý tưởng mới'
+        && !(request.resource.data.get('wStatus', '') in ['Đã duyệt', 'Cần sửa'])
+        && !request.resource.data.keys().hasAny(['fixNote', 'fixBy', 'fixAt', 'wRounds']));
+      allow update: if mod()
+        || (editor()
+          && !changed().hasAny(['ideaStatus', 'fixNote', 'fixBy', 'fixAt', 'wRounds'])
+          && (!changed().hasAny(['wStatus'])
+            || (!(request.resource.data.get('wStatus', '') in ['Đã duyệt', 'Cần sửa'])
+              && resource.data.get('wStatus', '') != 'Đã duyệt')))
+        || (designer() && changed().hasOnly(['events', 'hist']));
+    }
+
+    match /designs/{id} {
+      allow read: if member();
+      allow delete: if mod();
+      allow create: if mod() || (designer()
+        && !(request.resource.data.get('status', '') in ['Hoàn tất', 'Cần sửa'])
+        && !request.resource.data.keys().hasAny(['fixNote', 'fixBy', 'fixAt', 'rounds']));
+      allow update: if mod() || (designer()
+        && !changed().hasAny(['fixNote', 'fixBy', 'fixAt', 'rounds'])
+        && (!changed().hasAny(['status'])
+          || (!(request.resource.data.get('status', '') in ['Hoàn tất', 'Cần sửa'])
+            && resource.data.get('status', '') != 'Hoàn tất')));
+    }
+
+    match /projects/{id} { allow read: if member(); allow write: if mod(); }
+    match /dists/{id} { allow read: if member(); allow create, update: if mod() || editor(); allow delete: if mod(); }
+    match /ideas/{id} { allow read: if member(); allow create, update: if mod() || editor(); allow delete: if mod(); }
+    match /tasks/{id} { allow read: if member(); allow create, update: if mod() || editor() || designer(); allow delete: if mod(); }
+    match /meetings/{id} { allow read: if member(); allow create, update: if mod() || editor() || designer(); allow delete: if mod(); }
+    match /routines/{id} { allow read: if member(); allow create, update: if mod() || editor() || designer(); allow delete: if mod(); }
+
+    // Kho kiến thức: config/kb (danh sách bài) và config/kbf_* (nội dung file dài)
+    match /config/{id} {
+      allow read: if member();
+      allow create, update: if mod()
+        || (editor() && id == 'kb' && (resource == null
+          || request.resource.data.articles.size() >= resource.data.articles.size()))
+        || (editor() && id.matches('kbf_.*'));
+      allow delete: if mod();
+    }
+  }
+}

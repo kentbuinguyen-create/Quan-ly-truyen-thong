@@ -433,7 +433,7 @@ const ALT={bubbles:'Bé tóc vàng lo lắng trước máy tính',buttercup:'Bé
 const pic=(k,cls='')=>`<img src="${IMG[k]}" alt="${ALT[k]}" class="${cls}" loading="lazy">`;
 const pe=(k,t)=>`<div class="pe">${pic(k)}<span>${t}</span></div>`;
 const moodBox=(k,t,d)=>`<div class="moodbox">${pic(k)}<span><b>${t}</b><p>${d}</p></span></div>`;
-const ICO={'viec-cua-toi':'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-7 8-7s8 3 8 7','tong-quan':'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z','noi-dung':'M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z','viet-bai':'M4 20h4L19 9l-4-4L4 16zM13 7l4 4','thiet-ke':'M4 5h16v14H4zM4 15l5-5 5 5 2-2 4 4M15 9.5h.01','lich-dang':'M4 6h16v14H4zM4 10h16M9 3v5M15 3v5','hieu-qua':'M5 20V11M11 20V5M17 20v-8M3 20h18','du-an':'M3 6h7l2 2h9v11H3z','task':'M4 4h16v16H4zM8 12l3 3 5-6','y-tuong':'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z','hop':'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2 20c0-3.5 3-6 7-6s7 2.5 7 6M16 4a3.5 3.5 0 0 1 0 7M18 14c2.5.6 4 2.8 4 6','cai-dat':'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4'};
+const ICO={'tai-khoan':'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4','viec-cua-toi':'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-7 8-7s8 3 8 7','tong-quan':'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z','noi-dung':'M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z','viet-bai':'M4 20h4L19 9l-4-4L4 16zM13 7l4 4','thiet-ke':'M4 5h16v14H4zM4 15l5-5 5 5 2-2 4 4M15 9.5h.01','lich-dang':'M4 6h16v14H4zM4 10h16M9 3v5M15 3v5','hieu-qua':'M5 20V11M11 20V5M17 20v-8M3 20h18','du-an':'M3 6h7l2 2h9v11H3z','task':'M4 4h16v16H4zM8 12l3 3 5-6','y-tuong':'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z','hop':'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2 20c0-3.5 3-6 7-6s7 2.5 7 6M16 4a3.5 3.5 0 0 1 0 7M18 14c2.5.6 4 2.8 4 6','cai-dat':'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4'};
 const ico=k=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[k]}"/></svg>`;
 ICO.tracker='M9 4h6v3H9zM9 5H5v16h14V5h-4M8 14l3 3 5-6';
 ICO['kho-kien-thuc']='M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11';
@@ -467,8 +467,94 @@ function loadLocal(){let d=null;try{d=JSON.parse(localStorage.getItem(LKEY))}cat
 function saveLocal(){try{const o={settings:S.settings};COLLS.forEach(c=>o[c]=S[c]);localStorage.setItem(LKEY,JSON.stringify(o))}catch(e){}}
 const clean=o=>{const r={};for(const[k,v]of Object.entries(o)){if(k==='id'||v===undefined)continue;if(v===''||v===null)continue;r[k]=v}return r};
 const undoStack=[];
+/* ---------- phân quyền ---------- */
+/* Hai Moderator gốc: luôn có toàn quyền, không ai gỡ được (phải khớp với firestore.rules) */
+const ROOT_MODS={'nguyen.bui@affina.com.vn':'Nguyên','khanh.pham@affina.com.vn':'Khánh'};
+const DEFAULT_USERS={'van.nguyen@affina.com.vn':{name:'Vân',role:'editor'},'long.truong@affina.com.vn':{name:'Long',role:'designer'}};
+const ROLE_NAMES={guest:'Guest (chỉ xem)',editor:'Editor',designer:'Designer',moderator:'Moderator'};
+let ROLE='guest',MYMAIL='',MYNAME='',USERS=[],usersWatched=false;
+const isMod=()=>ROLE==='moderator',isEd=()=>isMod()||ROLE==='editor',isDes=()=>isMod()||ROLE==='designer',canEditAny=()=>isEd()||isDes();
+const canCreate=c=>isMod()||(ROLE==='editor'&&['posts','dists','ideas','tasks','meetings','routines'].includes(c))||(ROLE==='designer'&&['designs','tasks','meetings','routines'].includes(c));
+const LOCKED={posts:['ideaStatus','fixNote','fixBy','fixAt','wRounds'],designs:['fixNote','fixBy','fixAt','rounds']};
+const VERDICT={posts:['wStatus',['Đã duyệt','Cần sửa'],'Đã duyệt'],designs:['status',['Hoàn tất','Cần sửa'],'Hoàn tất']};
+const stable=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(n=>[n,x[n]])):x);
+function permit(c,prev,next){
+  if(isMod())return true;if(!canEditAny()||!next)return false;
+  const a=prev?clean(prev):{},b=clean(next);
+  const changed=[...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>stable(a[k])!==stable(b[k]));
+  if(prev&&!changed.length)return true;
+  if(c==='posts'&&ROLE==='designer')return !!prev&&changed.every(k=>k==='events'||k==='hist');
+  if(!canCreate(c))return false;
+  if(!prev&&c==='posts'&&b.ideaStatus&&b.ideaStatus!=='Ý tưởng mới')return false;
+  if(changed.some(k=>(LOCKED[c]||[]).includes(k)&&!(c==='posts'&&!prev&&k==='ideaStatus')))return false;
+  const v=VERDICT[c];
+  if(v&&changed.includes(v[0])&&(v[1].includes(b[v[0]])||a[v[0]]===v[2]))return false;
+  return true}
+function deny(){celebrate=null;toast('Tài khoản của bạn ('+ROLE_NAMES[ROLE]+') không có quyền làm việc này.');render();return false}
+
+const STEP_WHO={approve:isMod,'w-approve':isMod,'w-design':isMod,'w-fix':isMod,'d-approve':isMod,'d-fix':isMod,ai:isEd,'w-start':isEd,'w-submit':isEd,'d-skip':isEd,sched:isEd,pub:isEd,'open-dist':isEd,'d-add':isDes,'d-start':isDes,'d-submit':isDes,'d-ai':isDes};
+const ACT_WHO={approveAll:isMod,del:isMod,saveSet:isMod,kbDel:isMod,userAdd:isMod,userDel:isMod,quick:isEd,claim:isEd,ai:isEd,aiRev:isEd,aiStop:isEd,aiBatch:isEd,aiBatchStop:isEd,pubDist:isEd,trkImport:isEd,toPost:isEd,kbAdd:isEd,kbAddLink:isEd,kbEdit:isEd,kbSave:isEd,kbSeed:isEd,ideaNote:isEd,stepBack:canEditAny,undoEd:canEditAny,taskDone:canEditAny};
+const hide=(el,off)=>{const v=off?'none':'';if(el.style.display!==v)el.style.display=v};
+const lock=(el,off)=>{if(off&&!el.disabled){el.disabled=true;el.dataset.locked='1'}else if(!off&&el.dataset.locked){el.disabled=false;delete el.dataset.locked}};
+function pruneVerdict(sel,coll,key){const v=VERDICT[coll];if(isMod()||!v||v[0]!==key)return;
+  [...sel.options].forEach(o=>{if(v[1].includes(o.value)&&!o.selected)o.remove()});if(sel.value===v[2])lock(sel,true)}
+function applyPerms(){
+  document.querySelectorAll('[data-act]').forEach(el=>{const a=el.dataset.act;
+    const f=a==='step'?STEP_WHO[el.dataset.s]:a==='add'?()=>canCreate(el.dataset.c):a==='save'?()=>!edit||canCreate(edit.coll):ACT_WHO[a];
+    if(f)hide(el,!f())});
+  document.querySelectorAll('.kbdrop').forEach(el=>hide(el.parentElement,!isEd()));
+  const dz=document.getElementById('dzImg');if(dz)hide(dz.closest('label'),!isDes());
+  document.querySelectorAll('#setform input,#setform textarea,#setform select').forEach(el=>lock(el,!isMod()));
+  document.querySelectorAll('[data-inl]').forEach(el=>{const c=el.dataset.inl,k=el.dataset.k;
+    lock(el,!canCreate(c)||(!isMod()&&(LOCKED[c]||[]).includes(k)));if(el.tagName==='SELECT'&&canCreate(c))pruneVerdict(el,c,k)});
+  if(edit)document.querySelectorAll('#panel .edform [data-k]').forEach(el=>{const k=el.dataset.k,c=edit.coll;
+    if(k==='approved'){hide(el.closest('label')||el,!isMod());return}
+    const off=!canCreate(c)||(!isMod()&&(LOCKED[c]||[]).includes(k));
+    (el.matches('input,select,textarea')?[el]:[...el.querySelectorAll('input,select,textarea')]).forEach(x=>{lock(x,off);if(x.tagName==='SELECT'&&!off)pruneVerdict(x,c,k)})});
+  document.querySelectorAll('[data-drag],[data-tdrag]').forEach(el=>{const ok=el.dataset.tdrag?canCreate('tasks'):isEd();if(el.draggable!==ok)el.draggable=ok});
+}
+
+/* quyền theo tài khoản đăng nhập */
+function watchUsers(){if(usersWatched||!isMod())return;usersWatched=true;
+  db.collection('users').onSnapshot(s=>{USERS=s.docs.map(d=>({email:d.id,...d.data()}));if(mode==='db'&&view==='tai-khoan')render()},()=>{usersWatched=false})}
+async function loadRole(user){
+  MYMAIL=(user.email||'').toLowerCase();
+  if(ROOT_MODS[MYMAIL]){ROLE='moderator';MYNAME=ROOT_MODS[MYMAIL];return true}
+  try{const d=await db.doc('users/'+MYMAIL).get();if(!d.exists)return false;ROLE=ROLE_NAMES[d.data().role]?d.data().role:'guest';MYNAME=d.data().name||''}catch(e){return false}
+  db.doc('users/'+MYMAIL).onSnapshot(s=>{if(s.metadata.fromCache)return;if(!s.exists){location.reload();return}
+    const r=ROLE_NAMES[s.data().role]?s.data().role:'guest';if(r!==ROLE){ROLE=r;closeEd();watchUsers();render()}},()=>location.reload());
+  return true}
+async function seedUsers(){if(!isMod())return;
+  try{const mark=db.doc('config/rolesSeeded');if((await mark.get()).exists)return;
+    for(const[em,u]of Object.entries(DEFAULT_USERS)){const r=db.doc('users/'+em);if(!(await r.get()).exists)await r.set(u)}
+    await mark.set({at:Date.now(),by:MYMAIL})}catch(e){banner('Chưa lưu được danh sách tài khoản. Hãy kiểm tra Firestore Rules.')}}
+function vAccounts(){
+  if(!isMod()||mode!=='db')return head('Tài khoản & quyền','Chỉ Moderator xem được trang này.','');
+  const roleSel=(v,attr)=>`<select class="f" ${attr} aria-label="Quyền">${Object.entries(ROLE_NAMES).map(([k,l])=>`<option value="${k}"${k===v?' selected':''}>${h(l)}</option>`).join('')}</select>`;
+  const root=Object.entries(ROOT_MODS).map(([em,n])=>`<div class="row"><span class="t">${h(n)} <small style="color:var(--mute)">· ${h(em)}</small></span><span class="chip c-ok">Moderator gốc</span></div>`).join('');
+  const rest=USERS.filter(u=>!ROOT_MODS[u.email]).sort((a,b)=>a.email.localeCompare(b.email)).map(u=>`<div class="row"><span class="t">${h(u.name||'')} <small style="color:var(--mute)">· ${h(u.email)}</small></span>${roleSel(u.role||'guest',`data-userrole="${h(u.email)}"`)}<button class="btn sm danger" data-act="userDel" data-id="${h(u.email)}">Gỡ</button></div>`).join('');
+  return head('Tài khoản & quyền','Chỉ email có trong danh sách này mới vào được. Tài khoản mới mặc định là Guest (chỉ xem).','')+
+  `<div class="card" style="padding:16px;display:grid;gap:10px;max-width:820px"><h2>Thêm tài khoản</h2>
+   <label class="w">Email<input class="f" id="uEmail" type="email" placeholder="ten@affina.com.vn"></label>
+   <label class="w">Tên<input class="f" id="uName"></label>
+   <label class="w">Quyền${roleSel('guest','id="uRole"')}</label>
+   <div class="acts"><button class="btn pri" data-act="userAdd">Thêm</button></div></div>
+  <div class="card" style="margin-top:16px;max-width:820px"><h2>Đang có quyền truy cập</h2><div class="list">${root}${rest}</div></div>`}
+async function userAct(a,t){if(!isMod())return deny();
+  try{
+    if(a==='userAdd'){const em=$('#uEmail').value.trim().toLowerCase();
+      if(!/^[^@\s\/]+@[^@\s\/]+\.[^@\s\/]+$/.test(em)){toast('Email chưa đúng');return}
+      if(ROOT_MODS[em]||USERS.some(u=>u.email===em)){toast('Email này đã có trong danh sách');return}
+      await db.doc('users/'+em).set({name:$('#uName').value.trim(),role:$('#uRole').value});toast('Đã thêm '+em)}
+    else{if(!t.dataset.confirm){t.dataset.confirm=1;t.textContent='Bấm lần nữa để gỡ';return}
+      await db.doc('users/'+t.dataset.id).delete();toast('Đã gỡ quyền của '+t.dataset.id)}
+  }catch(e){fail(e)}}
+document.addEventListener('change',async e=>{const el=e.target;if(!el.dataset||!el.dataset.userrole||!isMod())return;
+  try{await db.doc('users/'+el.dataset.userrole).set({role:el.value},{merge:true});toast('Đã đổi quyền của '+el.dataset.userrole)}catch(x){fail(x)}});
+
 async function put(coll,item,{silent,noUndo}={}){
   const prev=S[coll].find(x=>x.id===item.id);
+  if(!permit(coll,prev,item))return deny();
   if(coll==='dists'&&prev&&prev.planStatus==='Đã lên lịch'&&prev.date&&item.date!==prev.date&&!item.planDate)item={...item,planDate:prev.date};
   if(coll==='posts'){const L=postEvents(prev,item);if(L.length)item=addEvents(item,L)}
   if(!noUndo)undoStack.push({coll,id:item.id,prev:prev?{...prev}:null});
@@ -482,6 +568,7 @@ async function put(coll,item,{silent,noUndo}={}){
 }
 async function del(coll,id){
   const prev=S[coll].find(x=>x.id===id);if(!prev)return;
+  if(!isMod())return deny();
   undoStack.push({coll,id,prev:{...prev}});
   S[coll]=S[coll].filter(x=>x.id!==id);
   if(mode==='db'){try{await db.collection(coll).doc(id).delete()}catch(e){fail(e);return}}else saveLocal();
@@ -489,10 +576,11 @@ async function del(coll,id){
 }
 async function restore(u){
   if(u.prev)await put(u.coll,u.prev,{silent:true,noUndo:true});
-  else{S[u.coll]=S[u.coll].filter(x=>x.id!==u.id);if(mode==='db'){try{await db.collection(u.coll).doc(u.id).delete()}catch(e){fail(e)}}else saveLocal();render()}}
+  else{if(!isMod())return deny();S[u.coll]=S[u.coll].filter(x=>x.id!==u.id);if(mode==='db'){try{await db.collection(u.coll).doc(u.id).delete()}catch(e){fail(e)}}else saveLocal();render()}}
 async function undo(){const u=undoStack.pop();if(!u)return;$('#toast').classList.remove('show');
   if(u.group){for(const x of [...u.group].reverse())await restore(x);toast('Đã hoàn tác '+u.group.length+' thay đổi')}else await restore(u)}
 async function putMany(list,msg,pc){const grp=[];
+  if(list.some(([c,x])=>!permit(c,x.id?by(c,x.id):undefined,x)))return deny();
   for(const[coll,it0] of list){let it={...it0};if(!it.id){it.id=nextCode(coll);it.code=it.id}
     const prev=S[coll].find(x=>x.id===it.id);grp.push({coll,id:it.id,prev:prev?{...prev}:null});
     if(coll==='posts'){const L=postEvents(prev,it);if(L.length)it=addEvents(it,L)}
@@ -500,8 +588,8 @@ async function putMany(list,msg,pc){const grp=[];
     if(mode==='db'){try{await db.collection(coll).doc(it.id).set(clean(it))}catch(e){fail(e);break}}}
   for(const g of grp)if(g.coll==='designs')await designEvent(g.prev,by('designs',g.id));
   if(mode!=='db')saveLocal();undoStack.push({group:grp});if(msg)toast(msg,pc);render();return grp}
-async function putSettings(st){S.settings=st;if(mode==='db'){try{await db.doc('config/settings').set(st)}catch(e){fail(e);return}}else saveLocal();toast('Đã lưu cài đặt');render()}
-function fail(e){if(e&&e.code==='permission-denied'){readOnly=true;banner('Tài khoản của bạn chưa có quyền chỉnh sửa dữ liệu chung. Hãy đăng nhập bằng email công ty.')}
+async function putSettings(st){if(!isMod())return deny();S.settings=st;if(mode==='db'){try{await db.doc('config/settings').set(st)}catch(e){fail(e);return}}else saveLocal();toast('Đã lưu cài đặt');render()}
+function fail(e){if(e&&e.code==='permission-denied'){readOnly=true;banner('Tài khoản của bạn chưa có quyền chỉnh sửa dữ liệu chung. Liên hệ Nguyên hoặc Khánh nếu cần thêm quyền.')}
   else if(e&&e.code==='invalid_argument'){readOnly=true;banner('Bạn đang ở quyền chỉ xem nên không lưu được thay đổi. Chủ trang có thể nâng quyền lên Contributor để bạn chỉnh sửa.')}
   else if(e&&e.code==='quota_exceeded')banner('Kho dữ liệu đã đầy, hãy xóa bớt mục cũ.');else banner('Không lưu được ('+h(e&&e.code||'lỗi')+'). Thử lại sau giây lát.');}
 let tt;function toast(m,pic){$('#tmsg').textContent=m;$('#undo').style.display=undoStack.length?'':'none';const T=$('#toast');T.classList.toggle('cele',!!pic);if(pic){$('#timg').src=IMG[pic];}T.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('show'),5000)}
@@ -588,6 +676,7 @@ function field([k,label,o={}],it){
 }
 let edit=null;
 function openEd(coll,id,preset={}){
+  if(!id&&!canCreate(coll))return deny();
   if(coll==='posts'&&id){markSeen(id);notiOpen=false;render()}
   const quick=preset.quick||null;preset={...preset};delete preset.quick;
   const it=id?{...by(coll,id)}:{id:nextCode(coll),code:null,...preset};if(!it.code)it.code=it.id;
@@ -765,7 +854,7 @@ async function pubDist(id){const d={...by('dists',id)};d.pubStatus='Đã đăng'
 /* ---------- views ---------- */
 let view='tong-quan';let ME='';try{ME=localStorage.getItem('tt-me')||''}catch(e){}
 const UI={me:ME,q:'',proj:'',ch:'',own:'',postMode:'board',month:TODAY.slice(0,7),repMonth:TODAY.slice(0,7),sort:null,day:null};
-const VIEWS=[['=','Hằng ngày'],['viec-cua-toi','Việc của tôi'],['tong-quan','Tổng quan'],['noi-dung','Nội dung'],['lich-dang','Lịch đăng'],['tracker','Tracker'],['=','Theo khâu'],['viet-bai','Viết bài'],['thiet-ke','Thiết kế'],['hieu-qua','Hiệu quả'],['=','Kế hoạch'],['du-an','Dự án'],['task','Task'],['y-tuong','Ý tưởng'],['hop','Họp & sự kiện'],['=','Tri thức'],['kho-kien-thuc','Kho kiến thức'],['-'],['cai-dat','Cài đặt']];
+const VIEWS=[['=','Hằng ngày'],['viec-cua-toi','Việc của tôi'],['tong-quan','Tổng quan'],['noi-dung','Nội dung'],['lich-dang','Lịch đăng'],['tracker','Tracker'],['=','Theo khâu'],['viet-bai','Viết bài'],['thiet-ke','Thiết kế'],['hieu-qua','Hiệu quả'],['=','Kế hoạch'],['du-an','Dự án'],['task','Task'],['y-tuong','Ý tưởng'],['hop','Họp & sự kiện'],['=','Tri thức'],['kho-kien-thuc','Kho kiến thức'],['-'],['cai-dat','Cài đặt'],['tai-khoan','Tài khoản & quyền']];
 function counts(){const o={};if(mode==='local')kbLocalLoad();
   o['noi-dung']=S.posts.filter(p=>{const s=stage(p);return s>=1&&s<=4}).length;
   o['viet-bai']=S.posts.filter(p=>p.wStatus&&p.wStatus!=='Đã duyệt').length;
@@ -773,7 +862,7 @@ function counts(){const o={};if(mode==='local')kbLocalLoad();
   o.tracker=S.dists.filter(d=>trkSt(d)==='miss').length;
   o['task']=S.tasks.filter(t=>t.status!=='Hoàn thành').length;
   o['kho-kien-thuc']=KB.articles.length;o['y-tuong']=S.ideas.filter(i=>!i.post&&i.status!=='Loại').length;o['viec-cua-toi']=UI.me?myWork(UI.me).n:0;return o}
-function drawNav(){const c=counts();$('#nav').innerHTML=`<div class="brand"><i>${pic('type')}</i><span>Truyền thông<small>${h(fd(TODAY))} · ${h(['CN','T2','T3','T4','T5','T6','T7'][new Date().getDay()])}</small></span></div>`+VIEWS.map(([k,l])=>k==='-'?'<div class="sep"></div>':k==='='?`<div class="grpl">${h(l)}</div>`:`<a href="#${k}" class="${view===k?'on':''}">${ico(k)}<span>${h(l)}</span>${c[k]?`<b>${c[k]}</b>`:''}</a>`).join('')+`<div class="mode">${mode==='db'?'Dữ liệu dùng chung cho cả team':mode==='local'?'Chế độ cục bộ: dữ liệu chỉ lưu trên máy này':'Đang kết nối…'}</div>`}
+function drawNav(){const c=counts();$('#nav').innerHTML=`<div class="brand"><i>${pic('type')}</i><span>Truyền thông<small>${h(fd(TODAY))} · ${h(['CN','T2','T3','T4','T5','T6','T7'][new Date().getDay()])}</small></span></div>`+VIEWS.filter(([k])=>k!=='tai-khoan'||(isMod()&&mode==='db')).map(([k,l])=>k==='-'?'<div class="sep"></div>':k==='='?`<div class="grpl">${h(l)}</div>`:`<a href="#${k}" class="${view===k?'on':''}">${ico(k)}<span>${h(l)}</span>${c[k]?`<b>${c[k]}</b>`:''}</a>`).join('')+`${mode==='db'?`<div class="mode">${h(MYMAIL)}<br><b>${h(ROLE_NAMES[ROLE])}</b><br><button class="btn sm" data-act="logout">Đăng xuất</button></div>`:''}<div class="mode">${mode==='db'?'Dữ liệu dùng chung cho cả team':mode==='local'?'Chế độ cục bộ: dữ liệu chỉ lưu trên máy này':'Đang kết nối…'}</div>`}
 const head=(t,p,tools='')=>`${bannerMsg?`<div class="banner show">${h(bannerMsg)}</div>`:''}<div class="top"><div style="flex:1 1 320px"><h1>${h(t)}</h1>${p?`<p>${p}</p>`:''}</div><div class="tools">${tools}</div></div>`;
 const search=()=>`<input class="f search" type="search" placeholder="Tìm kiếm…" data-ui="q" value="${h(UI.q)}" aria-label="Tìm kiếm">`;
 const match=(...xs)=>!UI.q||xs.join(' ').toLowerCase().includes(UI.q.toLowerCase());
@@ -862,7 +951,7 @@ function askFix(title){return new Promise(res=>{const d=document.createElement('
   d.querySelector('[data-ok]').onclick=()=>{const v=ta.value.trim();if(!v){d.querySelector('[role=alert]').textContent='Cần nhập góp ý trước khi gửi.';ta.focus();return}end(v)};
   d.querySelector('[data-no]').onclick=()=>end(null);d.addEventListener('cancel',e=>{e.preventDefault();end(null)});
   d.addEventListener('click',e=>e.stopPropagation());d.addEventListener('keydown',e=>e.stopPropagation());d.showModal();ta.focus()})}
-const reviewerName=()=>UI.me||(auth&&auth.currentUser&&(auth.currentUser.displayName||auth.currentUser.email))||'Người duyệt';
+const reviewerName=()=>MYNAME||UI.me||(auth&&auth.currentUser&&(auth.currentUser.displayName||auth.currentUser.email))||'Người duyệt';
 const fixNoteHtml=(x,label)=>x.fixNote?`<div class="fixnote"><b>${h(label)}</b> ${h(x.fixBy||'')}${x.fixAt?' · '+h(fd(x.fixAt.slice(0,10))):''}<div>${h(x.fixNote)}</div></div>`:'';
 function postFix(p){const s=stage(p);
   if(s===2&&(p.wStatus==='Cần sửa'||(p.wStatus==='Chờ duyệt'&&p.fixAt)))return fixNoteHtml(p,'Góp ý bài viết:');
@@ -910,11 +999,20 @@ async function addIdeaNote(id){const text=await askFix('Góp ý cho ý tưởng'
 
 /* ---------- thông báo ---------- */
 const NKEY='tt-seen-v1';
-const seenMap=()=>{try{return JSON.parse(localStorage.getItem(NKEY))||{}}catch(e){return {}}};
-const markSeen=id=>{const m=seenMap();m[id]=new Date().toISOString();try{localStorage.setItem(NKEY,JSON.stringify(m))}catch(e){}};
+/* mỗi quyền chỉ nhận thông báo thuộc việc của mình; không báo lại việc do chính mình làm */
+function notiFor(e,p){
+  if(ROLE==='guest'||(MYMAIL&&e.byEmail===MYMAIL))return false;
+  if(isMod())return true;
+  const design=e.t.startsWith('Thiết kế “');
+  if(ROLE==='editor')return !design||/: Hoàn tất$/.test(e.t);
+  return design||(e.t.startsWith('Bài viết: Đã duyệt')&&p.needDesign==='Có')}
+const myEvents=p=>(p.events||[]).filter(e=>notiFor(e,p));
+const seenKey=()=>MYMAIL?NKEY+':'+MYMAIL:NKEY;
+const seenMap=()=>{try{return JSON.parse(localStorage.getItem(seenKey()))||{}}catch(e){return {}}};
+const markSeen=id=>{const m=seenMap();m[id]=new Date().toISOString();try{localStorage.setItem(seenKey(),JSON.stringify(m))}catch(e){}};
 const lastSeen=(m,id)=>[m[id]||'',m._all||''].sort().at(-1);
-const unseen=(p,m=seenMap())=>(p.events||[]).filter(e=>e.at>lastSeen(m,p.id)).length;
-const addEvents=(p,L)=>({...p,events:[...(p.events||[]),...L.map(t=>({t,by:reviewerName(),at:new Date().toISOString()}))].slice(-20)});
+const unseen=(p,m=seenMap())=>myEvents(p).filter(e=>e.at>lastSeen(m,p.id)).length;
+const addEvents=(p,L)=>({...p,events:[...(p.events||[]),...L.map(t=>({t,by:reviewerName(),byEmail:MYMAIL,at:new Date().toISOString()}))].slice(-20)});
 const cut=t=>t.length>140?t.slice(0,140)+'…':t;
 function postEvents(prev,x){if(!prev)return ['Bài mới được tạo'];const L=[];
   if(x.ideaStatus!==prev.ideaStatus)L.push('Ý tưởng: '+(x.ideaStatus||'—'));
@@ -925,11 +1023,12 @@ async function designEvent(prev,d){if(!d.post||(prev&&prev.status===d.status&&pr
   const t='Thiết kế “'+(d.item||d.id)+'”: '+(prev&&prev.status===d.status?'có ảnh xem trước mới':(d.status||'Chờ brief')+(d.status==='Cần sửa'&&d.fixNote?' — '+cut(d.fixNote):''));
   await put('posts',addEvents(p,[t]),{silent:true,noUndo:true})}
 const newMark=p=>{const n=unseen(p);return n?`<span class="newmark" title="Có ${n} thay đổi mới">🔔 ${n} mới</span>`:''};
-const WHATS_NEW=['Chuông thông báo ở góc web và dấu 🔔 trên bài có thay đổi.','Cột Duyệt bài, Chờ sửa, Đã sửa.','Yêu cầu sửa phải kèm góp ý; góp ý được cả ở khâu ý tưởng.','Nút Quay lại khi bấm nhầm.','Khung Thiết kế đã làm ở trang Thiết kế.'];
+const WHATS_NEW=['Phân quyền theo tài khoản; thông báo hiện theo quyền của bạn.','Chuông thông báo ở góc web và dấu 🔔 trên bài có thay đổi.','Cột Duyệt bài, Chờ sửa, Đã sửa.','Yêu cầu sửa phải kèm góp ý; góp ý được cả ở khâu ý tưởng.','Nút Quay lại khi bấm nhầm.','Khung Thiết kế đã làm ở trang Thiết kế.'];
 let notiOpen=false;
 function drawBell(){let box=document.getElementById('noti');if(mode==='loading')return;
   if(!box){box=document.createElement('div');box.id='noti';document.body.appendChild(box)}
-  const m=seenMap(),all=S.posts.flatMap(p=>(p.events||[]).map(e=>({...e,p}))).sort((a,b)=>b.at.localeCompare(a.at)).slice(0,50),n=S.posts.reduce((a,p)=>a+unseen(p,m),0);
+  if(ROLE==='guest'){box.innerHTML='';return}
+  const m=seenMap(),all=S.posts.flatMap(p=>myEvents(p).map(e=>({...e,p}))).sort((a,b)=>b.at.localeCompare(a.at)).slice(0,50),n=S.posts.reduce((a,p)=>a+unseen(p,m),0);
   const when=at=>{const d=new Date(at);return pad(d.getHours())+':'+pad(d.getMinutes())+' '+pad(d.getDate())+'/'+pad(d.getMonth()+1)};
   box.innerHTML=(notiOpen?`<div class="notipanel" role="dialog" aria-label="Thông báo"><div class="notihd"><b>Thông báo</b><button class="btn sm ghost" data-act="notiRead">Đánh dấu đã đọc</button></div>
    <div class="notilist">${all.map(e=>`<div class="notiit${e.at>lastSeen(m,e.p.id)?' unread':''}" data-open="posts" data-id="${h(e.p.id)}"><b>${h(e.p.id)} · ${h(e.p.title)}</b><div>${h(e.t)}</div><div class="note">${h(e.by)} · ${when(e.at)}</div></div>`).join('')||'<div class="empty">Chưa có thay đổi nào.</div>'}
@@ -1044,12 +1143,13 @@ function parsePlan(wb){
       used.add(it.id);Object.assign(it,{pubStatus:'Đã đăng',pubAt:date,pubLink:url})}}
   return [...items.values()]}
 async function importPlan(file){
+  if(!isEd())return deny();
   try{await kbLib('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
     const L=parsePlan(XLSX.read(await file.arrayBuffer(),{cellDates:false}));
     const pub=L.filter(isPub).length;
     if(!confirm(`Nhập ${L.length} lượt đăng (${pub} đã đăng) từ "${file.name}" vào dữ liệu ${mode==='db'?'dùng chung của cả team':'trên máy này'}?`))return;
     const need=[...new Set(L.map(x=>x.channel))].filter(c=>!channels().includes(c));
-    if(need.length)await putSettings({...S.settings,channels:[...(S.settings.channels||[]),...need.map(c=>({name:c,short:c,target:''}))]});
+    if(need.length&&isMod())await putSettings({...S.settings,channels:[...(S.settings.channels||[]),...need.map(c=>({name:c,short:c,target:''}))]});
     const merged=L.map(x=>{const old=by('dists',x.id);if(!old)return x;
       const m={...old,...x};m.date=old.date||x.date;m.planStatus=old.planStatus||x.planStatus;
       if(old.pubStatus){m.pubStatus=old.pubStatus;m.pubAt=old.pubAt||x.pubAt;m.pubLink=old.pubLink||x.pubLink}return m});
@@ -1172,7 +1272,7 @@ function vSettings(){const st=S.settings;const ta=(k,l)=>`<label class="w">${h(l
    <label>Ngưỡng quá tải (việc mở / người)<input class="f" type="number" data-setn="loadLimit" value="${h(st.loadLimit??12)}"></label>
   </form><div class="acts"><span class="sp"></span><button class="btn pri" data-act="saveSet">Lưu cài đặt</button></div></div>`}
 
-const RENDER={'viec-cua-toi':vMine,'tong-quan':vOverview,'noi-dung':vPosts,'viet-bai':vWriting,'thiet-ke':vDesign,'lich-dang':vCal,'tracker':vTracker,'hieu-qua':vReport,'du-an':vProjects,'task':vTasks,'y-tuong':vIdeas,'kho-kien-thuc':vKb,'hop':vMeet,'cai-dat':vSettings};
+const RENDER={'viec-cua-toi':vMine,'tong-quan':vOverview,'noi-dung':vPosts,'viet-bai':vWriting,'thiet-ke':vDesign,'lich-dang':vCal,'tracker':vTracker,'hieu-qua':vReport,'du-an':vProjects,'task':vTasks,'y-tuong':vIdeas,'kho-kien-thuc':vKb,'hop':vMeet,'cai-dat':vSettings,'tai-khoan':vAccounts};
 let rq=0;function render(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;drawBell();
   if(mode==='loading')return;
   const a=document.activeElement;const keep=a&&a.dataset&&a.dataset.ui==='q'?[a.selectionStart]:null;
@@ -1196,6 +1296,7 @@ const kbRef=()=>db.doc('config/kb');
 const kbById=id=>KB.articles.find(a=>a.id===id);
 function kbLocalLoad(){if(KB.loaded)return;try{KB.articles=JSON.parse(localStorage.getItem('tt-kb')||'[]')}catch(e){KB.articles=[]}KB.loaded=true}
 async function kbMutate(fn){
+  if(!isEd())return deny();
   if(mode!=='db'){const a=KB.articles.map(x=>({...x}));fn(a);KB.articles=a;try{localStorage.setItem('tt-kb',JSON.stringify(a))}catch(e){}return true}
   try{await db.runTransaction(async tx=>{const s=await tx.get(kbRef());const a=(s.exists&&s.data().articles)||[];fn(a);tx.set(kbRef(),{articles:a,updatedAt:new Date().toISOString()})});return true}
   catch(e){fail(e);if(!(e&&e.code==='permission-denied'))toast('Không lưu được, thử lại sau nhé.');return false}}
@@ -1293,6 +1394,8 @@ document.addEventListener('click',async e=>{
     else if(a==='notiRead'){markSeen('_all');render()}
     else if(a==='ideaNote'){await addIdeaNote(t.dataset.id);if(edit&&$('#drawer').classList.contains('open')){edit.it={...by(edit.coll,edit.it.id)||edit.it};drawEd()}}
     else if(a==='stepBack'){if(t.disabled)return;t.disabled=true;await goBack(t.dataset.id);if(edit&&$('#drawer').classList.contains('open')){edit.it={...by(edit.coll,edit.it.id)||edit.it};drawEd()}}
+    else if(a==='logout')auth.signOut();
+    else if(a.startsWith('user'))await userAct(a,t);
     else if(a.startsWith('kb'))await kbAct(a,t);
     else if(a==='ai')aiWrite(t.dataset.id);
     else if(a==='aiRev'){const v=($('#aiInstr')?.value||'').trim();if(!v){$('#aiInstr')?.focus();toast('Nhập yêu cầu chỉnh trước đã');return}aiWrite(t.dataset.id,v)}
@@ -1310,7 +1413,7 @@ document.addEventListener('click',async e=>{
       NL.forEach(p=>{const o=L.find(x=>x.id===p.id);p.hist=[...(o.hist||[]),{l:STEP_NAMES.approve,at:new Date().toISOString(),items:[{c:'posts',id:p.id,before:{ideaStatus:o.ideaStatus??null,wStatus:o.wStatus??null}}]}].slice(-10)});
       await putMany(NL.map(p=>['posts',p]),`Đã duyệt ${L.length} ý tưởng: ${cnt[0]} sang Viết bài${cnt[1]?', '+cnt[1]+' đã viết xong sang Thiết kế':''}${cnt[2]?', '+cnt[2]+' sang Phân phối':''}`,'type')}
     else if(a==='toPost'){const id=t.dataset.id||edit.it.id;const i=by('ideas',id);if(!i)return;const pid=nextCode('posts');
-      await put('posts',{id:pid,code:pid,title:i.name,brief:i.desc,pillar:i.pillar,channel:i.channel,ideaStatus:'Đã duyệt',wStatus:'Chưa viết',needDesign:'Không'},{silent:true});
+      await put('posts',{id:pid,code:pid,title:i.name,brief:i.desc,pillar:i.pillar,channel:i.channel,ideaStatus:isMod()?'Đã duyệt':'Ý tưởng mới',wStatus:'Chưa viết',needDesign:'Không'},{silent:true});
       await put('ideas',{...i,post:pid,status:'Đã chuyển sang Nội dung'},{silent:true});toast('Ý tưởng thành bài '+pid+' rồi! Bắt tay vào viết thôi.','type');closeEd();edit=null;openEd('posts',pid)}
     else if(a==='mon'||a==='rmon'||a==='tmon'){const key=a==='mon'?'month':a==='tmon'?'trkMonth':'repMonth';const v=+t.dataset.v;if(!v)UI[key]=TODAY.slice(0,7);else{const d=pd((UI[key]||TODAY.slice(0,7))+'-01');d.setMonth(d.getMonth()+v);UI[key]=ds(d).slice(0,7)}UI.day=null;render()}
     else if(a==='saveSet'){const st={...S.settings};const lines=k=>($(`[data-set="${k}"]`).value||'').split('\n').map(x=>x.trim()).filter(Boolean);
@@ -1350,11 +1453,12 @@ document.addEventListener('dragend',()=>{drag=null;document.querySelectorAll('.o
 /* make unscheduled rows draggable onto calendar */
 new MutationObserver(()=>{if(view!=='lich-dang')return;document.querySelectorAll('.card .row[data-open="dists"]:not([draggable])').forEach(r=>{r.draggable=true;r.dataset.drag=r.dataset.id})}).observe($('#main'),{childList:true});
 window.addEventListener('hashchange',route);
+new MutationObserver(applyPerms).observe(document.body,{childList:true,subtree:true});
 
 /* ---------- boot ---------- */
 const FBCFG={apiKey:"AIzaSyAvBHEGNFZ0CVpUhehWhHCKq4gRW0RE6Gw",authDomain:"affina-marketing.firebaseapp.com",projectId:"affina-marketing",storageBucket:"affina-marketing.firebasestorage.app",messagingSenderId:"834301165103",appId:"1:834301165103:web:edef2d15ff918091e850da"};
 let auth=null,started=false,timer=null;
-function goLocal(){if(mode!=='loading')return;mode='local';loadLocal();route()}
+function goLocal(){if(mode!=='loading')return;mode='local';ROLE='moderator';loadLocal();route()}
 function armTimer(){clearTimeout(timer);timer=setTimeout(()=>{if(mode==='loading'){$('#main').innerHTML=`<div class="top"><div><h1>Chưa kết nối được dữ liệu chung</h1><p>Trang vẫn đang thử kết nối. Bạn có thể xem và thử trên máy này trong lúc chờ (thay đổi sẽ không được chia sẻ).</p></div></div><button class="btn pri" id="golocal">Dùng chế độ cục bộ</button> <button class="btn" id="retry">Tải lại</button>`;$('#golocal').onclick=goLocal;$('#retry').onclick=()=>location.reload()}},15000)}
 function showLogin(msg,signedIn){clearTimeout(timer);$('#main').innerHTML=`<div class="top"><div><h1>Quản lý truyền thông</h1><p>${msg||'Đăng nhập để xem và chỉnh sửa dữ liệu chung của nhóm.'}</p></div></div><div class="card" style="max-width:440px;padding:18px;display:grid;gap:10px"><label for="lemail"><b>Email công ty (@affina.com.vn)</b></label><input class="f" id="lemail" type="email" autocomplete="email" placeholder="ten@affina.com.vn"><button class="btn pri" id="lsend">Gửi link đăng nhập vào email</button><div id="lnote" style="font-size:14px;color:var(--mute)">Link sẽ được gửi tới hộp thư Outlook của bạn. Bấm vào link là vào được, không cần mật khẩu.</div><div style="border-top:1px solid var(--line);margin-top:4px"></div><button class="btn" id="glogin">${signedIn?'Đăng nhập bằng tài khoản Google khác':'Hoặc đăng nhập với Google'}</button></div>`;
   $('#lsend').onclick=async()=>{const em=$('#lemail').value.trim().toLowerCase();const n=$('#lnote');if(!/^[^@\s]+@affina\.com\.vn$/.test(em)){n.textContent='Vui lòng nhập email @affina.com.vn.';return}
@@ -1362,6 +1466,7 @@ function showLogin(msg,signedIn){clearTimeout(timer);$('#main').innerHTML=`<div 
   $('#glogin').onclick=async()=>{try{const pr=new firebase.auth.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});await auth.signInWithPopup(pr)}catch(e){showLogin('Không đăng nhập được ('+(e.code||'lỗi')+'). Thử lại nhé.')}}}
 function localSnapshot(){let d=null;try{d=JSON.parse(localStorage.getItem(LKEY))}catch(e){}return d||SEED}
 async function seedIfEmpty(){
+  if(!isMod())return;
   const mark=db.doc('config/seeded');const m=await mark.get();if(m.exists)return;
   const d=localSnapshot();let batch=db.batch(),n=0;const flush=async()=>{if(n){await batch.commit();batch=db.batch();n=0}};
   for(const c of COLLS){for(const x of (d[c]||[])){const id=x.id||x.code;batch.set(db.collection(c).doc(id),clean({...x,id}));if(++n>=400)await flush()}}
@@ -1371,6 +1476,8 @@ async function seedIfEmpty(){
 async function startDb(user){
   if(started)return;started=true;armTimer();
   db=firebase.firestore();
+  if(!await loadRole(user)){started=false;showLogin('Tài khoản '+h(user.email||'')+' chưa được cấp quyền. Nhờ Nguyên hoặc Khánh thêm email này.',true);return}
+  await seedUsers();watchUsers();
   try{await seedIfEmpty()}catch(e){if(e&&e.code==='permission-denied'){started=false;showLogin('Tài khoản '+h(user.email||'')+' chưa được cấp quyền. Hãy đăng nhập bằng email @affina.com.vn.',true);return}banner('Không khởi tạo được dữ liệu ('+h(e&&e.code||'lỗi')+').')}
   const got=new Set();const need=COLLS.length+1;
   const ready=()=>{if(got.size>=need&&mode==='loading'){clearTimeout(timer);mode='db';route()}else if(mode==='db')render()};

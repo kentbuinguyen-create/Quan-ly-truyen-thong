@@ -889,6 +889,14 @@ File hiện tại: ${d.link||'chưa có link'}
 Chỉ làm trên Figma, theo template https://www.figma.com/design/3hkvAI1ItcIu7b4bGLeBlO/Template-banner. Sửa xong: cập nhật “Link file” và ảnh xem trước, bấm “Nộp thiết kế”, không tự duyệt.`;
 
 /* chép đề bài vào clipboard và mở Claude (phải gọi ngay trong thao tác bấm) */
+// Địa chỉ cầu nối Apps Script. Để trống thì "Sửa ngay" mở Claude như cũ.
+const FIX_HOOK='https://script.google.com/macros/s/AKfycbxQir74uWhFj9oR-JNkHqnyOtAdLnLHd-vhwJKGWQKUMyIBSIQ7sL6nRKNB-qcL9G4Vgw/exec';
+async function fixNow(id){toast('Đang gọi Claude…');
+  try{const idToken=await auth.currentUser.getIdToken();
+    const res=await fetch(FIX_HOOK,{method:'POST',body:JSON.stringify({idToken,id})}).then(x=>x.json());
+    if(!res.ok)throw new Error(res.error);
+    toast('Claude đang sửa trên Figma. Ít phút nữa mở link thiết kế để xem.')}
+  catch(e){toast('Chưa gọi được Claude ('+e.message+'). Lượt chạy tối sẽ sửa.')}}
 function sendToClaude(text){
   const manual=()=>{const d=document.createElement('dialog');d.className='fixdlg';
     d.innerHTML='<h3>Sao chép đề bài này rồi dán vào Claude</h3><textarea class="f" rows="10" readonly></textarea><div class="airow"><a class="btn go" href="https://claude.ai/new" target="_blank" rel="noopener">Mở Claude</a><button type="button" class="btn ghost">Đóng</button></div>';
@@ -935,7 +943,9 @@ async function runStep(k,pid,x){const p={...by('posts',pid)};
   if(k==='d-skip'){p.needDesign='Không';return put('posts',p)}
   if(k==='d-fix'){const r=await askFix('Yêu cầu sửa thiết kế',null,null,[['now','Sửa ngay'],['later','Sửa theo lịch']]);if(!r)return;const d={...by('designs',x)};
     Object.assign(d,{status:'Cần sửa',rounds:num(d.rounds)+1,fixNote:r.note,fixBy:reviewerName(),fixAt:new Date().toISOString()});
-    if(r.mode==='now'){delete d.aiReq;delete d.aiReqBy;delete d.aiDoneAt;sendToClaude(fixPrompt(d,by('posts',pid)))}
+    if(r.mode==='now'){delete d.aiReq;delete d.aiReqBy;delete d.aiDoneAt;
+        if(FIX_HOOK&&mode==='db'){if(await put('designs',d)!==false)fixNow(d.id);return}
+        sendToClaude(fixPrompt(d,by('posts',pid)))}
     else{d.aiReq=d.fixAt;d.aiReqBy=UI.me||'';delete d.aiDoneAt;celebrate='Đã gửi góp ý. Claude sẽ sửa ở lượt chạy tối (20:07 hoặc 22:07) rồi nộp lại để duyệt.'}
     return put('designs',d)}
   if(k==='d-submit'&&!hasWork(by('designs',x)||{})){toast('Tải ảnh xem trước hoặc dán link thiết kế trước khi nộp.');if(!$('#drawer').classList.contains('open')){edit=null;openEd('designs',x)}return}

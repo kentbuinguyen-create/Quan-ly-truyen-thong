@@ -663,6 +663,12 @@ const inter=d=>num(d.reacts)+num(d.comments)+num(d.shares)+num(d.clicks);
 const ice=i=>(i.i&&i.c&&i.e)?num(i.i)*num(i.c)*num(i.e):null;
 const iceLabel=v=>v==null?['Chưa chấm','c-idle']:v>=64?['Làm ngay','c-bad']:v>=27?['Cân nhắc','c-warn']:['Để sau','c-idle'];
 const chip=([t,c])=>`<span class="chip ${c}">${h(t)}</span>`;
+/* Trạng thái sửa thiết kế. Lượt tối chạy 20:07 và 22:07 giờ Việt Nam. */
+function nextRun(){const n=new Date(Date.now()+7*36e5),m=n.getUTCHours()*60+n.getUTCMinutes();return m<1207?'20:07 hôm nay':m<1327?'22:07 hôm nay':'20:07 ngày mai'}
+function fixChip(d){if(d.status!=='Cần sửa')return'';
+  if(!d.fixAt||d.fixRun!==d.fixAt)return chip(['Chờ sửa · '+nextRun(),'c-warn']);
+  const t=Date.now()-Date.parse(d.fixAt)<15*6e4?'Đang sửa trên Figma':'Đã gửi sang Figma · cập nhật ảnh '+nextRun(),url=httpsUrl(d.link);
+  return url?`<a class="btn sm go" href="${h(url)}" target="_blank" rel="noopener noreferrer">${h(t)} ↗</a>`:chip([t,'c-warn'])}
 const stChip=(v,list,map)=>`<span class="chip ${map[v]||'c-idle'}">${h(v||'—')}</span>`;
 function projStats(pr){const ps=S.posts.filter(p=>p.project===pr.id&&stage(p)!==6);const done=ps.filter(p=>stage(p)===5).length;const att=ps.filter(p=>['Trễ kế hoạch','Nguy cơ trễ'].includes(postWarn(p)[0])).length;
   const tp=(pr.start&&pr.end)?(pd(pr.end)<=pd(pr.start)?1:Math.max(0,Math.min(1,(pd(TODAY)-pd(pr.start))/(pd(pr.end)-pd(pr.start))))):null;
@@ -728,7 +734,7 @@ function edSub(){const{coll,isNew}=edit;if(isNew)return '';const it=by(coll,edit
   if(coll==='designs')return reviewBox([it]);
   if(coll==='posts'){const dz=designsOf(it.id),dl=distsOf(it.id).sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));
     return `<p>${noteBtn(it)} ${backBtn(it)}</p>`+ideaNotes(it,20)+reviewBox(dz)+postFix(it)+(stage(it)>=2&&stage(it)<6?kbPanel():'')+(stage(it)>=2&&stage(it)<6||it.draft?aiBox(it):'')+`<div class="sub"><h3>Lịch đăng (${dl.length}) <button class="btn sm" data-act="step" data-s="sched" data-id="${h(it.id)}">+ Kênh đăng</button></h3><div class="list">${dl.map(d=>`<div class="row" data-open="dists" data-id="${h(d.id)}"><span class="chip" style="background:${chColor(d.channel)};color:#fff">${h(chShort(d.channel))}</span><span class="t">${d.date?fd(d.date)+(d.time?' · '+h(d.time):''):'Chưa đặt ngày'}</span>${isPub(d)||d.planStatus==='Hủy'?chip(distSt(d)):`<button class="btn sm go" data-act="pubDist" data-id="${h(d.id)}">Đã đăng</button>`}</div>`).join('')||'<div class="empty">Chưa lên lịch kênh nào.</div>'}</div></div>
-    <div class="sub"><h3>Thiết kế (${dz.length}) <button class="btn sm" data-act="step" data-s="d-add" data-id="${h(it.id)}">+ Hạng mục</button></h3><div class="list">${dz.map(d=>`<div class="row" data-open="designs" data-id="${h(d.id)}"><span class="t">${h(d.item||d.id)}</span>${chip(dWarn(d))}${inl('designs',d,'status',D_ST)}</div>`).join('')||`<div class="empty">${it.needDesign==='Có'?'Chưa có hạng mục thiết kế.':'Bài này không cần thiết kế.'}</div>`}</div></div>`}
+    <div class="sub"><h3>Thiết kế (${dz.length}) <button class="btn sm" data-act="step" data-s="d-add" data-id="${h(it.id)}">+ Hạng mục</button></h3><div class="list">${dz.map(d=>`<div class="row" data-open="designs" data-id="${h(d.id)}"><span class="t">${h(d.item||d.id)}</span>${chip(dWarn(d))}${fixChip(d)}${inl('designs',d,'status',D_ST)}</div>`).join('')||`<div class="empty">${it.needDesign==='Có'?'Chưa có hạng mục thiết kế.':'Bài này không cần thiết kế.'}</div>`}</div></div>`}
   if(coll==='meetings'&&!isEvent(it))return mbBox(it);
   if(coll==='projects'){const ps=S.posts.filter(p=>p.project===it.id),ts=S.tasks.filter(t=>t.project===it.id);
     return `<div class="sub"><h3>Bài thuộc dự án (${ps.length})</h3><div class="list">${ps.map(p=>`<div class="row" data-open="posts" data-id="${h(p.id)}"><span class="t">${h(p.title)}</span><span class="chip" style="background:${STAGES[stage(p)-1][1]}">${h(STAGES[stage(p)-1][0])}</span></div>`).join('')||'<div class="empty">Chưa gắn bài nào. Mở một bài và chọn dự án này.</div>'}</div></div>
@@ -895,6 +901,7 @@ async function fixNow(id){toast('Đang gọi Claude…');
   try{const idToken=await auth.currentUser.getIdToken();
     const res=await fetch(FIX_HOOK,{method:'POST',body:JSON.stringify({idToken,id})}).then(x=>x.json());
     if(!res.ok)throw new Error(res.error);
+    const d=by('designs',id);if(d)await put('designs',{...d,fixRun:d.fixAt},{silent:true,noUndo:true});
     toast('Claude đang sửa trên Figma. Ít phút nữa mở link thiết kế để xem.')}
   catch(e){toast('Chưa gọi được Claude ('+e.message+'). Lượt chạy tối sẽ sửa.')}}
 function sendToClaude(text){
@@ -1122,7 +1129,7 @@ function vMine(){const me=UI.me;
   if(!me||!members().includes(me))return head('Việc của tôi','Chọn tên bạn một lần, trang sẽ nhớ trên máy này.','')+`<section class="panel"><div class="pad">${pe('type','Bạn là ai trong team? Chọn tên để xem việc cần làm của bạn.')}${pick}</div></section>`;
   const W=myWork(me);
   const rowP=(p,ex)=>`<div class="it" data-open="posts" data-id="${h(p.id)}"><div class="im"><div class="ih"><span class="code">${h(p.id)}</span>${h(p.title)}</div><div class="imeta">${ex}</div></div><div class="ir">${stepBtns(p)}</div></div>`;
-  const rowD=d=>`<div class="it" data-open="designs" data-id="${h(d.id)}"><div class="im"><div class="ih"><span class="code">${h(d.id)}</span>${h(d.item||'')}</div><div class="imeta">${chip(dWarn(d))}${meta(h(dTitle(d)),dDue(d)?'Hạn '+h(fd(dDue(d))):'')}</div></div><div class="ir">${dStepBtns(d)}</div></div>`;
+  const rowD=d=>`<div class="it" data-open="designs" data-id="${h(d.id)}"><div class="im"><div class="ih"><span class="code">${h(d.id)}</span>${h(d.item||'')}</div><div class="imeta">${chip(dWarn(d))}${fixChip(d)}${meta(h(dTitle(d)),dDue(d)?'Hạn '+h(fd(dDue(d))):'')}</div></div><div class="ir">${dStepBtns(d)}</div></div>`;
   const sec=(t,L,f,sub='')=>L.length?panel(t,sub||L.length+' việc',L.map(f).join('')):'';
   const free=S.posts.filter(p=>stage(p)===2&&!p.writer&&p.wStatus!=='Chờ duyệt');
   const body=sec('Cần bạn duyệt',[...W.rev.map(p=>['p',p]),...W.revD.map(d=>['d',d])],([k,x])=>k==='p'?rowP(x,`<span class="chip c-mid">Bài viết chờ duyệt</span>${meta(x.writer?'Người viết: '+h(x.writer):'')}`):rowD(x))+
@@ -1162,7 +1169,7 @@ const httpsUrl=u=>{const s=String(u||'').trim();return /^https:\/\//i.test(s)?s:
 const drivePreview=u=>{const m=httpsUrl(u).match(/^https:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]{10,})/);return m?'https://drive.google.com/file/d/'+m[1]+'/preview':''};
 const hasWork=d=>!!(thumb(d)||httpsUrl(d.link));
 function reviewItem(d){const url=httpsUrl(d.link),img=thumb(d),frame=img?'':drivePreview(d.link),wait=d.status==='Chờ duyệt';
-  return `<div class="dzrv"><h4>${h(d.item||d.id)} ${chip(dWarn(d))}<small>${h(d.status||'Chờ brief')}${d.designer?' · '+h(d.designer):''}</small></h4>
+  return `<div class="dzrv"><h4>${h(d.item||d.id)} ${chip(dWarn(d))} ${fixChip(d)}<small>${h(d.status||'Chờ brief')}${d.designer?' · '+h(d.designer):''}</small></h4>
   ${img?`<img class="dzbig" src="${h(d.img)}" alt="${h(d.item||d.id)}" data-act="dzZoom" data-id="${h(d.id)}">`:''}
   ${frame?`<iframe class="dzframe" src="${h(frame)}" title="${h(d.item||d.id)}" loading="lazy"></iframe>`:''}
   ${url?`<div><a class="btn sm" href="${h(url)}" target="_blank" rel="noopener noreferrer">Mở file thiết kế ↗</a></div>`:''}
@@ -1176,7 +1183,7 @@ function zoomDesign(id){const d=by('designs',id);if(!d||!thumb(d))return;const g
   const end=()=>{g.close();g.remove()};g.querySelector('button').onclick=end;g.addEventListener('cancel',e=>{e.preventDefault();end()});g.addEventListener('click',e=>e.stopPropagation());g.addEventListener('keydown',e=>e.stopPropagation());document.body.appendChild(g);g.showModal()}
 
 function designGallery(L){const G=L.filter(d=>d.img||d.link);
-  return `<div class="card gal"><h3>Thiết kế đã làm (${G.length})</h3><div class="galgrid">${G.map(d=>`<div class="galit" data-open="designs" data-id="${h(d.id)}">${thumb(d)||'<div class="noimg">Chưa có ảnh xem trước</div>'}<div><b>${h(d.item||d.id)}</b></div><div class="note">${h(dTitle(d))} · ${h(d.status||'Chờ brief')}</div>${d.link?link(d.link):''}</div>`).join('')||'<div class="empty">Chưa có thiết kế nào có ảnh hoặc link.</div>'}</div></div>`}
+  return `<div class="card gal"><h3>Thiết kế đã làm (${G.length})</h3><div class="galgrid">${G.map(d=>`<div class="galit" data-open="designs" data-id="${h(d.id)}">${thumb(d)||'<div class="noimg">Chưa có ảnh xem trước</div>'}<div><b>${h(d.item||d.id)}</b></div><div class="note">${h(dTitle(d))} · ${h(d.status||'Chờ brief')}</div>${fixChip(d)}${d.link?link(d.link):''}</div>`).join('')||'<div class="empty">Chưa có thiết kế nào có ảnh hoặc link.</div>'}</div></div>`}
 function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
   im.onload=()=>{URL.revokeObjectURL(u);let max=1400,q=.85,out='';for(let i=0;i<6;i++){const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<450000)break;max*=.8;q-=.05}res(out)};
   im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
@@ -1295,7 +1302,7 @@ function vDesign(){const L=S.designs.filter(d=>(!UI.own||[d.designer,d.reviewer]
   return head('Thiết kế ấn phẩm','Hạng mục thiết kế của từng bài, việc trễ hạn lên đầu.',search()+`<button class="btn pri" data-act="add" data-c="designs">+ Hạng mục</button>`)+
   `<div class="stats">${D_ST.map(s=>`<div><b>${S.designs.filter(d=>d.status===s).length}</b><span>${h(s)}</span></div>`).join('')}</div>`+
   (dl?moodBox('bubbles',`${dl} ấn phẩm quá hạn rồi…`,'Designer ơi, cố lên! Hoặc dời hạn cho thực tế hơn.'):'')+filt(['proj','own'])+designGallery(L)+
-  panel('',L.length+' hạng mục',L.map(d=>`<div class="it" data-open="designs" data-id="${h(d.id)}"><div class="im"><div class="ih"><span class="code">${h(d.id)}</span>${h(d.item||'')}</div><div class="is">${h(dTitle(d))}</div><div class="imeta">${chip(dWarn(d))}${d.aiReq&&!d.aiDoneAt&&d.status==='Đang thiết kế'?chip(['AI đang làm','c-ok']):''}${meta(h(d.type||''),h(d.size||''),dDue(d)?'Hạn '+h(fd(dDue(d))):'',d.link?link(d.link):'')}</div>${d.status==='Cần sửa'||d.fixAt&&d.status==='Chờ duyệt'?fixNoteHtml(d,'Góp ý:'):''}</div><div class="ir">${sel2('designs',d,'designer',members(),'Thiết kế')}${dStepBtns(d)||chip(['Hoàn tất','c-ok'])}${by('posts',d.post)?.hist?.at(-1)?.items.some(x=>x.id===d.id)?backBtn(by('posts',d.post)):''}</div></div>`).join(''))}
+  panel('',L.length+' hạng mục',L.map(d=>`<div class="it" data-open="designs" data-id="${h(d.id)}"><div class="im"><div class="ih"><span class="code">${h(d.id)}</span>${h(d.item||'')}</div><div class="is">${h(dTitle(d))}</div><div class="imeta">${chip(dWarn(d))}${fixChip(d)}${d.aiReq&&!d.aiDoneAt&&d.status==='Đang thiết kế'?chip(['AI đang làm','c-ok']):''}${meta(h(d.type||''),h(d.size||''),dDue(d)?'Hạn '+h(fd(dDue(d))):'',d.link?link(d.link):'')}</div>${d.status==='Cần sửa'||d.fixAt&&d.status==='Chờ duyệt'?fixNoteHtml(d,'Góp ý:'):''}</div><div class="ir">${sel2('designs',d,'designer',members(),'Thiết kế')}${dStepBtns(d)||chip(['Hoàn tất','c-ok'])}${by('posts',d.post)?.hist?.at(-1)?.items.some(x=>x.id===d.id)?backBtn(by('posts',d.post)):''}</div></div>`).join(''))}
 
 function vCal(){const[y,m]=UI.month.split('-').map(Number);const first=new Date(y,m-1,1);const start=new Date(first);start.setDate(1-((first.getDay()+6)%7));
   const days=[];for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);days.push(ds(d))}

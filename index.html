@@ -882,6 +882,12 @@ async function aiCheck(pid){const p=by('posts',pid);if(!isMod()||!p)return;
   let text;try{text=checkPrompt(p,await ruleDocs())}catch(e){toast('Không tải được tài liệu rules trong Kho kiến thức. Thử lại sau giây lát.');return}
   sendToClaude(text)}
 
+/* đề bài cho nút “Sửa ngay” ở góp ý thiết kế */
+const fixPrompt=(d,p)=>`Sửa ngay thiết kế ${d.id} (${d.item||''}${d.size?', '+d.size:''}) của bài “${p?.title||''}” trên web ${location.origin+location.pathname}#thiet-ke.
+Góp ý: ${d.fixNote}
+File hiện tại: ${d.link||'chưa có link'}
+Chỉ làm trên Figma, theo template https://www.figma.com/design/3hkvAI1ItcIu7b4bGLeBlO/Template-banner. Sửa xong: cập nhật “Link file” và ảnh xem trước, bấm “Nộp thiết kế”, không tự duyệt.`;
+
 /* chép đề bài vào clipboard và mở Claude (phải gọi ngay trong thao tác bấm) */
 function sendToClaude(text){
   const manual=()=>{const d=document.createElement('dialog');d.className='fixdlg';
@@ -927,7 +933,11 @@ async function runStep(k,pid,x){const p={...by('posts',pid)};
   if(k==='d-add'){openEd('designs',null,{post:pid,status:'Chờ brief',channel:p.channel,designer:UI.me||''});return}
   if(k==='d-ai'){const d={...by('designs',x)};d.aiReq=new Date().toISOString();d.aiReqBy=UI.me||'';delete d.aiDoneAt;d.status='Đang thiết kế';if(!d.designer&&UI.me)d.designer=UI.me;celebrate='Đã gửi yêu cầu. Claude sẽ làm ảnh ở lần chạy tới vào buổi tối (20:07 hoặc 22:07) rồi nộp để duyệt.';return put('designs',d)}
   if(k==='d-skip'){p.needDesign='Không';return put('posts',p)}
-  if(k==='d-fix'){const note=await askFix('Yêu cầu sửa thiết kế');if(!note)return;const d={...by('designs',x)};Object.assign(d,{status:'Cần sửa',rounds:num(d.rounds)+1,fixNote:note,fixBy:reviewerName(),fixAt:new Date().toISOString()});return put('designs',d)}
+  if(k==='d-fix'){const r=await askFix('Yêu cầu sửa thiết kế',null,null,[['now','Sửa ngay'],['later','Sửa theo lịch']]);if(!r)return;const d={...by('designs',x)};
+    Object.assign(d,{status:'Cần sửa',rounds:num(d.rounds)+1,fixNote:r.note,fixBy:reviewerName(),fixAt:new Date().toISOString()});
+    if(r.mode==='now'){delete d.aiReq;delete d.aiReqBy;delete d.aiDoneAt;sendToClaude(fixPrompt(d,by('posts',pid)))}
+    else{d.aiReq=d.fixAt;d.aiReqBy=UI.me||'';delete d.aiDoneAt;celebrate='Đã gửi góp ý. Claude sẽ sửa ở lượt chạy tối (20:07 hoặc 22:07) rồi nộp lại để duyệt.'}
+    return put('designs',d)}
   if(k==='d-submit'&&!hasWork(by('designs',x)||{})){toast('Tải ảnh xem trước hoặc dán link thiết kế trước khi nộp.');if(!$('#drawer').classList.contains('open')){edit=null;openEd('designs',x)}return}
   if(k.startsWith('d-')){const d={...by('designs',x)};d.status={'d-start':'Đang thiết kế','d-submit':'Chờ duyệt','d-approve':'Hoàn tất','d-fix':'Cần sửa'}[k];
     if(k==='d-start'&&!d.designer&&UI.me)d.designer=UI.me;if(k==='d-approve')celebrate='Thiết kế hoàn tất!';return put('designs',d)}
@@ -1119,10 +1129,10 @@ function vMine(){const me=UI.me;
    (body||'')}
 function postsFiltered(){return S.posts.filter(p=>(!UI.proj||p.project===UI.proj)&&(!UI.ch||p.channel===UI.ch||distsOf(p.id).some(d=>d.channel===UI.ch))&&(!UI.own||[p.owner,p.writer,p.reviewer].includes(UI.own))&&match(p.id,p.title,p.brief,p.pillar))}
 /* ---------- góp ý duyệt & thiết kế đã làm ---------- */
-function askFix(title,ph,okLabel){return new Promise(res=>{const d=document.createElement('dialog');d.className='fixdlg';
-  d.innerHTML=`<form method="dialog"><h3>${h(title)}</h3><textarea class="f" rows="5" aria-label="Góp ý" placeholder="${h(ph||'Cần sửa gì? Ghi cụ thể để người viết, người thiết kế hoặc AI làm theo.')}"></textarea><p class="note" role="alert"></p><div class="airow"><button type="button" class="btn go" data-ok>${h(okLabel||'Gửi góp ý')}</button><button type="button" class="btn ghost" data-no>Hủy</button></div></form>`;
+function askFix(title,ph,okLabel,modes){return new Promise(res=>{const d=document.createElement('dialog');d.className='fixdlg';
+  d.innerHTML=`<form method="dialog"><h3>${h(title)}</h3><textarea class="f" rows="5" aria-label="Góp ý" placeholder="${h(ph||'Cần sửa gì? Ghi cụ thể để người viết, người thiết kế hoặc AI làm theo.')}"></textarea><p class="note" role="alert"></p><div class="airow">${modes?modes.map(([k,l],i)=>`<button type="button" class="btn ${i?'ghost':'go'}" data-ok="${k}">${h(l)}</button>`).join(''):`<button type="button" class="btn go" data-ok>${h(okLabel||'Gửi góp ý')}</button>`}<button type="button" class="btn ghost" data-no>Hủy</button></div></form>`;
   document.body.appendChild(d);const ta=d.querySelector('textarea');const end=v=>{d.close();d.remove();res(v)};
-  d.querySelector('[data-ok]').onclick=()=>{const v=ta.value.trim();if(!v){d.querySelector('[role=alert]').textContent='Cần nhập nội dung trước khi gửi.';ta.focus();return}end(v)};
+  d.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{const v=ta.value.trim();if(!v){d.querySelector('[role=alert]').textContent='Cần nhập nội dung trước khi gửi.';ta.focus();return}end(modes?{note:v,mode:b.dataset.ok}:v)});
   d.querySelector('[data-no]').onclick=()=>end(null);d.addEventListener('cancel',e=>{e.preventDefault();end(null)});
   d.addEventListener('click',e=>e.stopPropagation());d.addEventListener('keydown',e=>e.stopPropagation());d.showModal();ta.focus()})}
 const reviewerName=()=>MYNAME||UI.me||(auth&&auth.currentUser&&(auth.currentUser.displayName||auth.currentUser.email))||'Người duyệt';
